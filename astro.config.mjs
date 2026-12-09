@@ -3,8 +3,9 @@ import react from "@astrojs/react";
 import { defineConfig, sessionDrivers } from "astro/config";
 import emdash, { local } from "emdash/astro";
 import { sqlite } from "emdash/db";
+import { authentik } from "./src/auth/authentik.ts";
 
-// Dossier de la base et des médias : le dossier courant en local, /data dans l'image Docker
+// Dossier de la base, des médias et des sessions : le dossier courant en local, /data dans l'image Docker
 const data = process.env.EMDASH_DATA_DIR ?? ".";
 
 export default defineConfig({
@@ -12,9 +13,12 @@ export default defineConfig({
 	adapter: node({
 		mode: "standalone",
 	}),
+	// Les sessions de connexion vont avec les données : elles survivent à un redéploiement
+	session: { driver: sessionDrivers.fsLite({ base: `${data}/sessions` }) },
 	integrations: [
 		react(),
 		emdash({
+			authProviders: [authentik()],
 			database: sqlite({ url: `file:${data}/data.db` }),
 			storage: local({
 				directory: `${data}/uploads`,
