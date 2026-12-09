@@ -1,6 +1,6 @@
 import node from "@astrojs/node";
 import react from "@astrojs/react";
-import { defineConfig } from "astro/config";
+import { defineConfig, sessionDrivers } from "astro/config";
 import emdash, { local } from "emdash/astro";
 import { sqlite } from "emdash/db";
 
@@ -22,5 +22,10 @@ export default defineConfig({
 			}),
 		}),
 	],
+	// Sessions Astro (connexion à l'admin EmDash) avec la base : par défaut elles vont dans
+	// node_modules/.astro, en lecture seule dans l'image Docker (erreur 500 à la connexion).
+	session: {
+		driver: sessionDrivers.fs({ base: `${data}/sessions` }),
+	},
 	devToolbar: { enabled: false },
 });
