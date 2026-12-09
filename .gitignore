@@ -3,7 +3,6 @@ dist
 .astro
 .emdash/migrations.json
 uploads
-sessions
 data.db
 data.db-*
 
