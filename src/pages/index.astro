@@ -1,0 +1,119 @@
+---
+import { getEmDashEntry, getMenu, getSeoMeta, getSiteSettings } from "emdash";
+import { createPublicPageContext } from "emdash/page";
+import { EmDashBodyEnd, EmDashBodyStart, EmDashHead } from "emdash/ui";
+import Verso from "../components/Verso";
+
+// Everything here is edited in the admin (/_emdash/admin):
+// - Pages › Accueil: the name, the job, the presentation, and its SEO panel (title, description, image, canonical, noindex)
+// - Menus: "liens" around the portrait, "cta" at the foot
+// - Settings: site title, public URL, social accounts, default share image, search-console verification
+const [{ entry: page, error }, settings, liens, cta] = await Promise.all([
+	getEmDashEntry("pages", "accueil"),
+	getSiteSettings(),
+	getMenu("liens"),
+	getMenu("cta"),
+]);
+if (error) throw error;
+
+const name = page?.data.title ?? settings.title;
+const job = page?.data.metier;
+const bio = page?.data.bio ?? settings.tagline;
+
+const siteUrl = (settings.url || process.env.EMDASH_SITE_URL || Astro.url.origin).replace(/\/$/, "");
+const seo = getSeoMeta((page ?? { data: {} }) as Parameters<typeof getSeoMeta>[0], {
+	siteUrl,
+	path: "/",
+	defaultTitle: job ? `${name} — ${job}` : name,
+	defaultDescription: page?.data.resume || bio,
+	defaultOgImage: settings.seo?.defaultOgImage?.url ?? `${siteUrl}/og.jpg`,
+});
+
+const item = ({ label, url, target }: { label: string; url: string; target?: string }) => ({ label, url, target });
+const links = (liens?.items ?? []).map(item);
+const action = cta?.items[0];
+
+const pageCtx = createPublicPageContext({
+	Astro,
+	kind: page ? "content" : "custom",
+	pageType: "profile",
+	title: seo.title,
+	pageTitle: seo.ogTitle,
+	description: seo.description,
+	canonical: seo.canonical,
+	image: seo.ogImage,
+	content: page ? { collection: "pages", id: page.data.id, slug: "accueil" } : undefined,
+	seo: { robots: seo.robots },
+	siteName: settings.title,
+	siteUrl,
+});
+
+// Who the page is about, for search engines: the profiles are the links that point to a social network
+const profiles = links.map((l) => l.url).filter((u) => /^https:\/\/([a-z]+\.)?(linkedin\.com|github\.com|x\.com|twitter\.com|instagram\.com)\//.test(u));
+const list = (s?: string) => (s ? s.split(",").map((x) => x.trim()).filter(Boolean) : undefined);
+const company = page?.data.societe;
+const former = page?.data.ancienne_societe;
+const person = {
+	"@context": "https://schema.org",
+	"@graph": [
+		{ "@type": "ProfilePage", "@id": `${siteUrl}/#page`, url: `${siteUrl}/`, inLanguage: "fr-FR", mainEntity: { "@id": `${siteUrl}/#marius` } },
+		{
+			"@type": "Person",
+			"@id": `${siteUrl}/#marius`,
+			name,
+			alternateName: list(page?.data.alias),
+			jobTitle: job,
+			description: bio,
+			url: `${siteUrl}/`,
+			image: seo.ogImage,
+			knowsAbout: list(page?.data.competences),
+			worksFor: company ? { "@id": `${siteUrl}/#societe` } : undefined,
+			sameAs: profiles,
+		},
+		company && { "@type": "Organization", "@id": `${siteUrl}/#societe`, name: company, url: page?.data.societe_url, founder: { "@id": `${siteUrl}/#marius` } },
+		former && { "@type": "Organization", "@id": `${siteUrl}/#ancienne-societe`, name: former, founder: { "@id": `${siteUrl}/#marius` } },
+	].filter(Boolean),
+};
+---
+
+<!doctype html>
+<html lang="fr">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>{seo.title}</title>
+		<EmDashHead page={pageCtx} />
+		{settings.social?.twitter && <meta name="twitter:creator" content={`@${settings.social.twitter.replace(/^@/, "")}`} />}
+		<link rel="icon" href={settings.favicon?.url ?? "/favicon.svg"} />
+		<meta name="theme-color" content="#11804a" />
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@800&display=swap" />
+		<link rel="preload" as="image" href="/design/websites/verso/me-portrait.webp" fetchpriority="high" />
+		<script type="application/ld+json" set:html={JSON.stringify(person).replace(/</g, "\\u003c")} />
+		<style is:global>
+			html,
+			body {
+				margin: 0;
+				background: #11804a;
+			}
+			.sr-only {
+				position: absolute;
+				width: 1px;
+				height: 1px;
+				overflow: hidden;
+				clip-path: inset(50%);
+				white-space: nowrap;
+			}
+		</style>
+	</head>
+	<body>
+		<EmDashBodyStart page={pageCtx} />
+		<main>
+			<h1 class="sr-only">{job ? `${name} — ${job}` : name}</h1>
+			{bio && <p class="sr-only">{bio}</p>}
+			<Verso client:load flow brand="Marius" links={links} cta={action && item(action)} />
+		</main>
+		<EmDashBodyEnd page={pageCtx} />
+	</body>
+</html>
