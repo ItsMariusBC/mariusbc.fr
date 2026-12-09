@@ -1,19 +1,18 @@
-import { dirname } from "path";
-import { fileURLToPath } from "url";
-import coreWebVitals from "eslint-config-next/core-web-vitals";
+import { defineConfig, globalIgnores } from "eslint/config";
+import nextVitals from "eslint-config-next/core-web-vitals";
+import nextTs from "eslint-config-next/typescript";
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
+const eslintConfig = defineConfig([
+  ...nextVitals,
+  ...nextTs,
+  // Override default ignores of eslint-config-next.
+  globalIgnores([
+    // Default ignores of eslint-config-next:
+    ".next/**",
+    "out/**",
+    "build/**",
+    "next-env.d.ts",
+  ]),
+]);
 
-export default [
-  ...coreWebVitals,
-  {
-    rules: {
-      // Experimental React-Compiler rules (bundled in eslint-config-next 16),
-      // both noisy/preview. immutability misfires on extracted DOM-navigation
-      // handlers (window.open in onClick); set-state-in-effect flags the
-      // standard post-mount client-enhancement pattern. Both are valid React.
-      "react-hooks/immutability": "off",
-      "react-hooks/set-state-in-effect": "off",
-    },
-  },
-];
+export default eslintConfig;

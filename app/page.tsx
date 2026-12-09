@@ -1,22 +1,9 @@
-import { getConfig } from '@/lib/config';
-import { HomeContent } from '@/components/home-content';
-import { JsonLd } from '@/components/json-ld';
+import Verso from "@/components/Verso";
 
-// Read the config on every request so admin edits show up without a rebuild.
-export const dynamic = 'force-dynamic';
-
-export default async function Home() {
-  const config = await getConfig();
+export default function Home() {
   return (
-    <>
-      <JsonLd config={config} />
-      {/* Crawlable bio (visually hidden) — natural text for search engines */}
-      <p className="sr-only">
-        Marius Biziere Couzinet (Marius BC) — développeur fullstack &amp; DevOps,
-        ingénieur Web et UI/UX, freelance IT. Fondateur de Clyse.
-        Conception, développement et déploiement d&apos;applications web sur mesure.
-      </p>
-      <HomeContent config={config} />
-    </>
+    <main>
+      <Verso flow brand="Marius" />
+    </main>
   );
 }

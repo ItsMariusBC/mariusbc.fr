@@ -1,63 +1,36 @@
-<div align="center">
+This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
-# 🍷 mariusbc.fr
+## Getting Started
 
-**A personal portfolio — one interactive type-poster in a Swiss art direction.**
+First, run the development server:
 
-![Next.js](https://img.shields.io/badge/Next.js_16-000000?style=flat-square&logo=next.js)
-![React](https://img.shields.io/badge/React_19-20232a?style=flat-square&logo=react)
-![TypeScript](https://img.shields.io/badge/TypeScript-3178c6?style=flat-square&logo=typescript&logoColor=white)
-![Tailwind](https://img.shields.io/badge/Tailwind_4-0b1120?style=flat-square&logo=tailwindcss)
-![GSAP](https://img.shields.io/badge/GSAP-0ae448?style=flat-square&logo=greensock&logoColor=black)
-![PostHog](https://img.shields.io/badge/PostHog-1d4aff?style=flat-square&logo=posthog&logoColor=white)
-
-</div>
-
----
-
-## ✦ The project
-
-A portfolio with a strong point of view: a **burgundy** `#8E0320` ground, **bone**
-`#E7E4D8` ink, a single grotesk (**Archivo**), generous negative space, and a living
-**MARIUS** wordmark. Everything visible — links, the contact button, project
-screenshots — is driven from a tiny admin panel. **No database.**
-
-## 🧱 Stack
-
-| Area | Choice |
-|---|---|
-| 🧩 **Framework** | Next.js 16 (App Router, `standalone` output) · React 19 · TypeScript |
-| 🎨 **Styling** | Tailwind CSS 4 (CSS-first) · Archivo (`next/font`, self-hosted) |
-| 🎞️ **Motion** | GSAP (entry timeline) · matter-js (Falling Text) · hand-rolled canvas effects |
-| 🛠️ **Admin UI** | shadcn/ui (Card · Button · Input · Label), themed burgundy/bone |
-| 🔐 **Auth** | `jose` (httpOnly JWT) + `bcryptjs` — single password-based admin |
-| 🗂️ **Data** | a single `config.json` on a volume — no database |
-| 📈 **Analytics** | PostHog (reverse-proxy, production-only) |
-| ✅ **Tests** | Vitest |
-
-## ✨ Highlights
-
-- 🖱️ **MARIUS** in *Text Pressure* — letter weight reacts to the cursor (variable font).
-- 🌀 Physics-based **Falling Text** tagline, **Click Spark** on click, **Noise** grain in the margins.
-- 🖼️ **Image Trail** — project screenshots streak across the edges as the cursor moves.
-- 🎬 Orchestrated **GSAP entry** (fade + rise + stagger), `prefers-reduced-motion`-safe.
-- 🧑‍💻 **Admin dashboard** — edit links, contact and images, with icon previews & thumbnails.
-- 🪶 **Zero database** — everything lives in a version-friendly `config.json`, read fresh on each request.
-
-## 🗺️ Structure
-
-```
-app/         App Router routes (home · /admin · /api/*)
-components/  UI (home-content, dashboard-editor, canvas/physics effects, ui/* shadcn)
-lib/         config (JSON store) · session (auth) · dock-icons · utils
-public/      Assets (Archivo variable font)
-tests/       Vitest
+```bash
+npm run dev
+# or
+yarn dev
+# or
+pnpm dev
+# or
+bun dev
 ```
 
-## 🎨 Art direction
+Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
-> Burgundy `#8E0320` · Bone `#E7E4D8` · Archivo · Swiss grid, generous negative space, flat.
+You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
-<div align="center">
-<sub>© Marius BC — Dev · Music · SysAdmin · DevOps</sub>
-</div>
+This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+
+## Learn More
+
+To learn more about Next.js, take a look at the following resources:
+
+- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
+- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+
+You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+
+## Deploy on Vercel
+
+The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+
+Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
