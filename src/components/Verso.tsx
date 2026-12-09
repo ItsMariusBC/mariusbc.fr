@@ -81,6 +81,16 @@ void main(){
   gl_FragColor=vec4(rgb,c.a);
 }`;
 
+/* the name as outlines of Inter Tight 800, one path per letter: it draws before the font has loaded */
+const LOGO = { w: 742.3, h: 153.0, d: [
+  "M0 2H44.6L82.4 94.2H84.1L122 2H166.7V151H131.4V59.4H130.4L94.4 150H72L36.3 59.1H35.1V151H0Z",
+  "M208.4 151H169.7L220.1 2H267.9L318.2 151H279.6L244.6 39.5H243.4ZM203.4 92.3H284.3V119.7H203.4Z",
+  "M321.4 151V2H382.8Q399.6 2 411.8 8Q424 14.1 430.6 25.2Q437.3 36.4 437.3 51.6Q437.3 67.1 430.5 77.9Q423.8 88.7 411.3 94.3Q398.8 100 381.8 100H342.9V71.6H375.1Q383.2 71.6 388.7 69.5Q394.3 67.4 397.1 62.9Q400 58.5 400 51.6Q400 44.7 397.1 40.1Q394.3 35.6 388.7 33.3Q383.2 31.1 375 31.1H357.3V151ZM403 151 366.7 82.9H405.2L442.4 151Z",
+  "M480 2V151H444.1V2Z",
+  "M579.7 2H615.6V98Q615.6 114.7 607.7 127Q599.8 139.4 585.6 146.2Q571.4 153 552.6 153Q533.7 153 519.6 146.2Q505.4 139.4 497.5 127Q489.6 114.7 489.6 98V2H525.5V95Q525.5 102.8 529 108.8Q532.4 114.8 538.5 118.2Q544.6 121.6 552.6 121.6Q560.6 121.6 566.7 118.2Q572.8 114.8 576.3 108.8Q579.7 102.8 579.7 95Z",
+  "M683.2 153Q664.5 153 650.6 147.3Q636.7 141.7 628.9 130.2Q621.2 118.8 621 101.4H655.4Q655.9 108.5 659.3 113.3Q662.8 118.2 668.7 120.7Q674.7 123.2 682.7 123.2Q690 123.2 695.1 121.2Q700.3 119.2 703.1 115.7Q705.9 112.2 705.9 107.6Q705.9 103.4 703.3 100.5Q700.7 97.5 695.4 95.2Q690.2 93 682 91.2L666.3 87.6Q647.1 83.2 636 73.2Q624.9 63.3 624.9 46.2Q624.9 32.4 632.4 22Q639.9 11.6 653 5.8Q666.2 0 683.2 0Q700.5 0 713.3 5.8Q726.1 11.7 733.1 22.2Q740.1 32.8 740.3 46.7H705.7Q705.1 38.7 699.3 34.2Q693.6 29.8 683.1 29.8Q676.1 29.8 671.4 31.6Q666.8 33.4 664.4 36.6Q662.1 39.8 662.1 43.8Q662.1 48.2 664.7 51.3Q667.3 54.4 672.2 56.5Q677.2 58.6 683.9 60.1L696.6 63Q707.6 65.4 716.1 69.4Q724.6 73.4 730.4 78.9Q736.3 84.4 739.3 91.6Q742.3 98.8 742.3 107.7Q742.3 121.9 735.2 132.1Q728.2 142.2 715 147.6Q701.8 153 683.2 153Z",
+] };
+
 /* ---- sound: soft sine notes, one per button, rising from the first button to the last ---- */
 /* button n's note: a minor pentatonic scale up from A3 (A C D E G, then the next octave) */
 const pitch = (n: number) => 220 * 2 ** (Math.floor(n / 5) + [0, 3, 5, 7, 10][n % 5] / 12);
@@ -136,6 +146,8 @@ export default function Verso({
   const cv = useRef<HTMLCanvasElement>(null);
   const [gl, setGl] = useState(false);
   const [flat, setFlat] = useState(false); // no WebGL: the plain photograph instead
+  const [ripe, setRipe] = useState(false); // the loader stays long enough for the name to come in
+  useEffect(() => { const t = setTimeout(() => setRipe(true), 1300); return () => clearTimeout(t); }, []);
   const muted = useSyncExternalStore(subscribe, isMuted, () => false);
   const live = useRef({ turn, pace, flow });
   // eslint-disable-next-line react-hooks/refs
@@ -263,17 +275,22 @@ export default function Verso({
   return (
     <div ref={root} className={`vrs-root${flow ? " vrs-flow" : ""}`} style={{ "--vrs-red": accent } as CSSProperties}>
       <style>{css}</style>
+      <div className="vrs-load" data-done={ripe && (gl || flat) ? "" : undefined} aria-hidden>
+        <i />
+        <div>{[0, 1].map((n) => <svg key={n} viewBox={`0 0 ${LOGO.w} ${LOGO.h}`}><path d={LOGO.d.join("")} /></svg>)}</div>
+      </div>
       <div ref={scroller} className="vrs-scroll" data-design-scroll>
         {/* ---------------------------------------------------------------- hero */}
         <section className="vrs-hero" aria-label={brand}>
           <div className="vrs-bg" aria-hidden />
           <div className="vrs-leak" aria-hidden />
+          <div className="vrs-grain" aria-hidden />
           <div className="vrs-word" aria-hidden>{word}</div>
           <div className="vrs-rules" aria-hidden><i /><i /><i /><i /><i /></div>
           <div className="vrs-fig">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={portrait} alt="A man in green light, facing the camera" className="vrs-still" data-on={flat ? "" : undefined} />
-            <noscript><style>{".vrs-still{opacity:1}"}</style></noscript>
+            <noscript><style>{".vrs-still{opacity:1}.vrs-load{display:none}"}</style></noscript>
             <canvas ref={cv} className="vrs-cv" data-on={gl ? "" : undefined} aria-hidden />
           </div>
           <div className="vrs-glare" aria-hidden />
@@ -341,6 +358,17 @@ const css = `
 .vrs-rules i:nth-child(1){left:140u}.vrs-rules i:nth-child(2){left:430u}.vrs-rules i:nth-child(3){left:720u}.vrs-rules i:nth-child(4){left:1010u}.vrs-rules i:nth-child(5){left:1300u}
 .vrs-fig{position:absolute;left:51%;bottom:0;height:93%;aspect-ratio:1024/1336;transform:translate3d(-50%,calc(var(--sc)*9%),0);-webkit-mask-image:linear-gradient(90deg,transparent 1%,#000 17%,#000 83%,transparent 99%);mask-image:linear-gradient(90deg,transparent 1%,#000 17%,#000 83%,transparent 99%)}
 .vrs-still,.vrs-cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.vrs-grain{position:absolute;inset:0;pointer-events:none;mix-blend-mode:soft-light;opacity:.6;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.vrs-load{position:fixed;inset:0;z-index:60;display:grid;place-items:center;overflow:hidden;transition:visibility 0s 1.1s}
+.vrs-load>*{grid-area:1/1}
+.vrs-load i{width:0;height:0;border-radius:90px;box-shadow:0 0 0 200vmax #0a3521;transition:width .95s cubic-bezier(.7,0,.2,1),height .95s cubic-bezier(.7,0,.2,1),border-radius .95s cubic-bezier(.7,0,.2,1)}
+.vrs-load div{position:relative;width:min(46vw,420px);transition:opacity .35s ease .6s}
+.vrs-load svg{display:block;fill:rgba(244,255,230,.2)}
+.vrs-load svg+svg{position:absolute;inset:0;fill:#f4ffe6;clip-path:inset(100% 0 0 0);animation:vrs-fill 1.05s cubic-bezier(.6,0,.3,1) .1s forwards}
+.vrs-load[data-done]{visibility:hidden;pointer-events:none}
+.vrs-load[data-done] i{width:100vw;height:100vh;border-radius:0}
+.vrs-load[data-done] div{opacity:0}
+@keyframes vrs-fill{to{clip-path:inset(0)}}
 .vrs-still,.vrs-cv{opacity:0;transition:opacity .35s ease}
 .vrs-still[data-on],.vrs-cv[data-on]{opacity:1}
 .vrs-glare{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;opacity:calc(.12 + var(--key)*.88);
@@ -396,6 +424,7 @@ const css = `
   .vrs-spark0{left:20u;top:13%}.vrs-spark1{left:136.6u;top:13%}.vrs-spark2{left:253.3u;top:13%}.vrs-spark3{left:370u;top:13%}.vrs-spark4{left:20u;top:31%}.vrs-spark5{left:370u;top:31%}
 }
 @media (prefers-reduced-motion:reduce){
+  .vrs-load svg+svg{clip-path:none;animation:none}
   .vrs-spark,.vrs-cta{animation:none!important}
   .vrs-root *{transition-duration:.01ms!important}
 }
