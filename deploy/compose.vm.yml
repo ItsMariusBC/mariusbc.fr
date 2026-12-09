@@ -1,0 +1,14 @@
+# Déploiement sur la VM Website (Saturne 156, 10.20.2.242) par Dockhand (agent Hawser).
+# Reprend le service de ../docker-compose.yml et publie le port 3000 sur l'hôte : le Traefik
+# du homelab (VM docker, Neptune) joint le site par http://10.20.2.242:3000.
+# EMDASH_ENCRYPTION_KEY est fournie par la stack Dockhand (variable secrète), jamais dans le dépôt.
+services:
+  web:
+    extends:
+      file: ../docker-compose.yml
+      service: web
+    ports:
+      - "3000:3000"
+
+volumes:
+  emdash-data:
