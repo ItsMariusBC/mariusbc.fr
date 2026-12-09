@@ -13,8 +13,6 @@ export default defineConfig({
 	adapter: node({
 		mode: "standalone",
 	}),
-	// Les sessions de connexion vont avec les données : elles survivent à un redéploiement
-	session: { driver: sessionDrivers.fsLite({ base: `${data}/sessions` }) },
 	integrations: [
 		react(),
 		emdash({
