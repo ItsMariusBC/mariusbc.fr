@@ -13,3 +13,4 @@ dist
 data.db
 data.db-*
 uploads
+sessions

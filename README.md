@@ -71,6 +71,30 @@ Les profils cités dans les données structurées sont les liens du menu `liens`
 > ⚠️ Un site créé par l'assistant d'installation démarre en mode « staging » : il demande aux moteurs de ne pas l'indexer.
 > Au lancement, passez-le en « Live » dans Paramètres › Général (Site Status).
 
+## 🔐 Connexion avec Authentik
+
+Le backoffice propose un bouton **Authentik** (OpenID Connect) à côté de la clé d'accès.
+
+Dans Authentik, créer un fournisseur **OAuth2/OpenID** et son application :
+
+| Réglage | Valeur |
+|---|---|
+| Type de client | Confidentiel |
+| URI de redirection | `https://mariusbc.fr/_emdash/api/auth/authentik/callback` |
+| Scopes | `openid`, `email`, `profile` |
+
+Puis donner au site ces trois variables :
+
+| Variable | Valeur |
+|---|---|
+| `EMDASH_OIDC_ISSUER` | L'« OpenID Configuration Issuer » du fournisseur, par exemple `https://auth.example.com/application/o/mariusbc/` |
+| `EMDASH_OIDC_CLIENT_ID` | L'identifiant client |
+| `EMDASH_OIDC_CLIENT_SECRET` | Le secret client |
+
+- 🥇 Sur un site neuf, le premier compte qui se connecte par Authentik devient administrateur et termine l'installation.
+- 🚫 Ensuite, seul un compte déjà lié entre : un autre compte Authentik est refusé, personne n'est créé automatiquement.
+- 🏠 En local, l'URI de redirection est `http://localhost:4321/_emdash/api/auth/authentik/callback`.
+
 ## 🐳 Déployer avec Docker
 
 ```bash
@@ -85,7 +109,7 @@ Le `docker-compose.yml` garde le nom de conteneur (`mariusbc`) et le port intern
 | `EMDASH_SITE_URL` | L'URL publique, à renseigner derrière un reverse proxy TLS. |
 
 - 🔒 L'image tourne sans root (utilisateur `node`), sans npm, avec un système de fichiers en lecture seule.
-- 💾 Seul le volume `/data` (base SQLite et médias) est inscriptible : c'est lui qu'il faut sauvegarder.
+- 💾 Seul le volume `/data` (base SQLite, médias et sessions) est inscriptible : c'est lui qu'il faut sauvegarder.
 - 🌱 Au premier démarrage, la base est créée et remplie depuis `seed/seed.json`. Ensuite le seed n'est plus rejoué.
 
 > ⚠️ Tant que l'assistant de configuration n'a pas été passé, le premier visiteur de `/_emdash/admin` peut créer le compte administrateur. À faire juste après la mise en ligne.
@@ -115,4 +139,5 @@ npm start
 | `seed/seed.json` | Le contenu initial (page Accueil, menus, réglages). |
 | `public/logo.svg` | Le logo MARIUS en tracés vectoriels. |
 | `public/design/websites/verso/` | Le portrait détouré et sa carte de profondeur. |
+| `src/auth/` | La connexion au backoffice par Authentik (OpenID Connect). |
 | `Dockerfile`, `docker/entrypoint.sh`, `docker-compose.yml` | L'image de production, son démarrage et son déploiement. |

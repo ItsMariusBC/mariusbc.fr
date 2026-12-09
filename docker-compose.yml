@@ -14,8 +14,12 @@ services:
       EMDASH_ENCRYPTION_KEY: ${EMDASH_ENCRYPTION_KEY:?EMDASH_ENCRYPTION_KEY manquante}
       # URL publique derrière le reverse proxy TLS (passkeys, CSRF, redirections)
       EMDASH_SITE_URL: ${EMDASH_SITE_URL:-https://mariusbc.fr}
+      # Facultatif — connexion au backoffice par Authentik (OpenID Connect)
+      EMDASH_OIDC_ISSUER: ${EMDASH_OIDC_ISSUER:-}
+      EMDASH_OIDC_CLIENT_ID: ${EMDASH_OIDC_CLIENT_ID:-}
+      EMDASH_OIDC_CLIENT_SECRET: ${EMDASH_OIDC_CLIENT_SECRET:-}
     volumes:
-      # La base SQLite et les médias : à sauvegarder
+      # La base SQLite, les médias et les sessions : à sauvegarder
       - emdash-data:/data
     read_only: true
     tmpfs:
