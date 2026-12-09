@@ -43,8 +43,8 @@ Tout se règle dans l'admin :
 Les profils cités dans les données structurées sont les liens du menu `liens` qui pointent vers LinkedIn, GitHub, X ou Instagram.
 `/robots.txt` et `/sitemap.xml` sont servis par EmDash. `public/llms.txt` est un fichier statique, à modifier à la main.
 
-Un site créé par l'assistant d'installation démarre en mode « préparation » : il demande aux moteurs de ne pas l'indexer.
-Pensez à le passer en ligne dans les paramètres au moment du lancement.
+Un site créé par l'assistant d'installation démarre en mode « staging » : il demande aux moteurs de ne pas l'indexer.
+Au lancement, passez-le en « Live » dans Paramètres › Général (Site Status).
 
 ## Production
 
