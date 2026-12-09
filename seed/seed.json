@@ -3,30 +3,150 @@
 	"version": "1",
 	"meta": {
 		"name": "mariusbc.fr",
-		"description": "Les liens et le bouton principal de la page d'accueil",
+		"description": "La page d'accueil : son texte, ses liens et son référencement",
 		"author": "Marius BC"
 	},
 	"settings": {
-		"title": "Marius",
-		"tagline": "Développeur fullstack & DevOps, ingénieur UI/UX"
+		"title": "Marius Biziere Couzinet",
+		"tagline": "Développeur fullstack & DevOps, ingénieur UI/UX — IT de bout en bout.",
+		"social": {
+			"github": "ItsMariusBC",
+			"linkedin": "marius-bzcn",
+			"twitter": "mariusbc_"
+		}
 	},
+	"collections": [
+		{
+			"slug": "pages",
+			"label": "Pages",
+			"labelSingular": "Page",
+			"urlPattern": "/",
+			"supports": [
+				"revisions",
+				"seo"
+			],
+			"fields": [
+				{
+					"slug": "title",
+					"label": "Nom affiché (titre principal de la page)",
+					"type": "string",
+					"required": true
+				},
+				{
+					"slug": "metier",
+					"label": "Métier (suit le nom dans le titre de l'onglet et de Google)",
+					"type": "string"
+				},
+				{
+					"slug": "resume",
+					"label": "Description pour Google (155 caractères maximum)",
+					"type": "text"
+				},
+				{
+					"slug": "bio",
+					"label": "Présentation (texte lu par les moteurs de recherche)",
+					"type": "text"
+				},
+				{
+					"slug": "alias",
+					"label": "Autres noms sous lesquels on vous cherche (séparés par des virgules)",
+					"type": "text"
+				},
+				{
+					"slug": "competences",
+					"label": "Compétences (séparées par des virgules)",
+					"type": "text"
+				},
+				{
+					"slug": "societe",
+					"label": "Société actuelle",
+					"type": "string"
+				},
+				{
+					"slug": "societe_url",
+					"label": "Site de la société",
+					"type": "url"
+				},
+				{
+					"slug": "ancienne_societe",
+					"label": "Ancienne société (encore recherchée)",
+					"type": "string"
+				}
+			]
+		}
+	],
 	"menus": [
 		{
 			"name": "liens",
 			"label": "Liens autour du portrait",
 			"items": [
-				{ "type": "custom", "label": "Mail", "url": "mailto:marius.bc@ik.me" },
-				{ "type": "custom", "label": "Téléphone", "url": "tel:+33743682549" },
-				{ "type": "custom", "label": "Infrastructure", "url": "https://status.mariusbc.fr", "target": "_blank" },
-				{ "type": "custom", "label": "LinkedIn", "url": "https://www.linkedin.com/in/marius-bzcn/", "target": "_blank" },
-				{ "type": "custom", "label": "GitHub", "url": "https://github.com/ItsMariusBC", "target": "_blank" },
-				{ "type": "custom", "label": "Twitter", "url": "https://x.com/mariusbc_", "target": "_blank" }
+				{
+					"type": "custom",
+					"label": "Mail",
+					"url": "mailto:marius.bc@ik.me"
+				},
+				{
+					"type": "custom",
+					"label": "Téléphone",
+					"url": "tel:+33743682549"
+				},
+				{
+					"type": "custom",
+					"label": "Infrastructure",
+					"url": "https://status.mariusbc.fr",
+					"target": "_blank"
+				},
+				{
+					"type": "custom",
+					"label": "LinkedIn",
+					"url": "https://www.linkedin.com/in/marius-bzcn/",
+					"target": "_blank"
+				},
+				{
+					"type": "custom",
+					"label": "GitHub",
+					"url": "https://github.com/ItsMariusBC",
+					"target": "_blank"
+				},
+				{
+					"type": "custom",
+					"label": "Twitter",
+					"url": "https://x.com/mariusbc_",
+					"target": "_blank"
+				}
 			]
 		},
 		{
 			"name": "cta",
 			"label": "Bouton principal",
-			"items": [{ "type": "custom", "label": "Travailler ensemble", "url": "https://clyse.dev", "target": "_blank" }]
+			"items": [
+				{
+					"type": "custom",
+					"label": "Travailler ensemble",
+					"url": "https://clyse.dev",
+					"target": "_blank"
+				}
+			]
 		}
-	]
+	],
+	"content": {
+		"pages": [
+			{
+				"id": "accueil",
+				"slug": "accueil",
+				"status": "published",
+				"data": {
+					"title": "Marius Biziere Couzinet",
+					"metier": "Développeur Fullstack & DevOps · UI/UX",
+					"resume": "Marius Biziere Couzinet (Marius BC), développeur fullstack & DevOps et ingénieur UI/UX freelance. Fondateur de Clyse. Applications web sur mesure.",
+					"bio": "Marius Biziere Couzinet (Marius BC) — développeur fullstack & DevOps, ingénieur Web et UI/UX, freelance IT. Fondateur de Clyse. Conception, développement et déploiement d'applications web sur mesure.",
+					"alias": "Marius, Marius BC, Marius.BC, Marius Biziere, Marius Bizière, Marius Couzinet, Biziere, Bizière, Couzinet",
+					"competences": "Développement Fullstack, DevOps, Ingénierie Web, UI/UX Design, UI, UX, IT, Design, Freelance, Next.js, React, TypeScript",
+					"societe": "Clyse",
+					"societe_url": "https://clyse.dev",
+					"ancienne_societe": "Klysium SAS"
+				}
+			}
+		]
+	}
 }

@@ -5,7 +5,29 @@
 
 import type { BylineSummary, ContentBylineCredit, TaxonomyTerm } from "emdash";
 
+export interface Page {
+  id: string;
+  slug: string | null;
+  status: string;
+  title: string;
+  metier?: string;
+  resume?: string;
+  bio?: string;
+  alias?: string;
+  competences?: string;
+  societe?: string;
+  societe_url?: string;
+  ancienne_societe?: string;
+  createdAt: Date;
+  updatedAt: Date;
+  publishedAt: Date | null;
+  byline?: BylineSummary | null;
+  bylines?: ContentBylineCredit[];
+  terms?: Record<string, TaxonomyTerm[]>;
+}
+
 declare module "emdash" {
   interface EmDashCollections {
+    pages: Page;
   }
 }

@@ -310,7 +310,6 @@ export default function Verso({
 /* Every length is written in "u": one pixel of the 1440-wide design (and, under 700px, one pixel of a 390-wide
    phone), so the whole page scales with its container. `12u` below becomes calc(12*var(--u)). */
 const css = `
-@import url("https://fonts.googleapis.com/css2?family=Inter+Tight:wght@800&display=swap");
 .vrs-root{container-type:inline-size;width:100%;height:var(--design-h,100svh);min-height:640px;position:relative;overflow:hidden;isolation:isolate;background:var(--vrs-red);color:#fff;font-family:"Inter Tight","Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 .vrs-root,.vrs-root *,.vrs-root *::before,.vrs-root *::after{box-sizing:border-box}
 :where(.vrs-root) :is(img,canvas,svg){display:block;max-width:none}
