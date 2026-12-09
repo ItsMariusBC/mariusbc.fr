@@ -1,0 +1,29 @@
+services:
+  web:
+    build: .
+    image: mariusbc
+    container_name: mariusbc
+    restart: unless-stopped
+    # Pas de port publié sur l'hôte : le reverse proxy (Traefik/Dokploy) joint le
+    # conteneur par le réseau Docker, sur le port 3000 comme l'ancien site.
+    expose:
+      - "3000"
+    environment:
+      PORT: 3000
+      # Obligatoire — à générer une fois : npx emdash secrets generate
+      EMDASH_ENCRYPTION_KEY: ${EMDASH_ENCRYPTION_KEY:?EMDASH_ENCRYPTION_KEY manquante}
+      # URL publique derrière le reverse proxy TLS (passkeys, CSRF, redirections)
+      EMDASH_SITE_URL: ${EMDASH_SITE_URL:-https://mariusbc.fr}
+    volumes:
+      # La base SQLite et les médias : à sauvegarder
+      - emdash-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  emdash-data:

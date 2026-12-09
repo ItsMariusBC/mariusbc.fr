@@ -74,16 +74,10 @@ Les profils cités dans les données structurées sont les liens du menu `liens`
 ## 🐳 Déployer avec Docker
 
 ```bash
-docker build -t mariusbc.fr .
+docker compose up -d --build
 ```
 
-```bash
-docker run -d --name mariusbc --restart unless-stopped \
-  -p 127.0.0.1:4321:4321 -v mariusbc-data:/data \
-  -e EMDASH_ENCRYPTION_KEY=... -e EMDASH_SITE_URL=https://mariusbc.fr \
-  --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges \
-  mariusbc.fr
-```
+Le `docker-compose.yml` garde le nom de conteneur (`mariusbc`) et le port interne (3000) de l'ancien site : le reverse proxy n'a pas à changer. Aucun port n'est publié sur l'hôte.
 
 | Variable | Rôle |
 |---|---|
@@ -93,7 +87,6 @@ docker run -d --name mariusbc --restart unless-stopped \
 - 🔒 L'image tourne sans root (utilisateur `node`), sans npm, avec un système de fichiers en lecture seule.
 - 💾 Seul le volume `/data` (base SQLite et médias) est inscriptible : c'est lui qu'il faut sauvegarder.
 - 🌱 Au premier démarrage, la base est créée et remplie depuis `seed/seed.json`. Ensuite le seed n'est plus rejoué.
-- 🚪 Le port n'est publié que sur `127.0.0.1` : le reverse proxy TLS se place devant.
 
 > ⚠️ Tant que l'assistant de configuration n'a pas été passé, le premier visiteur de `/_emdash/admin` peut créer le compte administrateur. À faire juste après la mise en ligne.
 
@@ -122,4 +115,4 @@ npm start
 | `seed/seed.json` | Le contenu initial (page Accueil, menus, réglages). |
 | `public/logo.svg` | Le logo MARIUS en tracés vectoriels. |
 | `public/design/websites/verso/` | Le portrait détouré et sa carte de profondeur. |
-| `Dockerfile`, `docker/entrypoint.sh` | L'image de production et son démarrage. |
+| `Dockerfile`, `docker/entrypoint.sh`, `docker-compose.yml` | L'image de production, son démarrage et son déploiement. |
