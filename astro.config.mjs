@@ -13,8 +13,6 @@ export default defineConfig({
 	adapter: node({
 		mode: "standalone",
 	}),
-	// Les sessions de connexion vont avec les données : elles survivent à un redéploiement
-	session: { driver: sessionDrivers.fsLite({ base: `${data}/sessions` }) },
 	integrations: [
 		react(),
 		emdash({
@@ -26,5 +24,10 @@ export default defineConfig({
 			}),
 		}),
 	],
+	// Sessions Astro (connexion à l'admin EmDash) avec la base : par défaut elles vont dans
+	// node_modules/.astro, en lecture seule dans l'image Docker (erreur 500 à la connexion).
+	session: {
+		driver: sessionDrivers.fs({ base: `${data}/sessions` }),
+	},
 	devToolbar: { enabled: false },
 });
