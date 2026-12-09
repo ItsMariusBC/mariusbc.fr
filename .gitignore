@@ -10,3 +10,6 @@ data.db-*
 .env
 .env.*
 !.env.example
+
+# Sessions Astro en local (dans /data en production)
+/sessions/
