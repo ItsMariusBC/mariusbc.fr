@@ -135,6 +135,7 @@ export default function Verso({
   const scroller = useRef<HTMLDivElement>(null);
   const cv = useRef<HTMLCanvasElement>(null);
   const [gl, setGl] = useState(false);
+  const [flat, setFlat] = useState(false); // no WebGL: the plain photograph instead
   const muted = useSyncExternalStore(subscribe, isMuted, () => false);
   const live = useRef({ turn, pace, flow });
   // eslint-disable-next-line react-hooks/refs
@@ -157,11 +158,11 @@ export default function Verso({
       const k = Math.min(1, 1100 / f.naturalWidth);
       canvas.width = Math.round(f.naturalWidth * k); canvas.height = Math.round(f.naturalHeight * k);
       const g = canvas.getContext("webgl", { premultipliedAlpha: true, alpha: true, antialias: false });
-      if (!g) return;
+      if (!g) return setFlat(true);
       const sh = (type: number, src: string) => { const s = g.createShader(type)!; g.shaderSource(s, src); g.compileShader(s); return s; };
       const pr = g.createProgram()!;
       g.attachShader(pr, sh(g.VERTEX_SHADER, VERT)); g.attachShader(pr, sh(g.FRAGMENT_SHADER, FRAG)); g.linkProgram(pr);
-      if (!g.getProgramParameter(pr, g.LINK_STATUS)) return;
+      if (!g.getProgramParameter(pr, g.LINK_STATUS)) return setFlat(true);
       g.useProgram(pr);
       g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer());
       g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), g.STATIC_DRAW);
@@ -181,7 +182,7 @@ export default function Verso({
       draw();
       setGl(true);
       kick();
-    }).catch(() => {});
+    }).catch(() => setFlat(true));
 
     /* where the page is */
     const top = () => (live.current.flow ? Math.max(0, -el.getBoundingClientRect().top) : sc.scrollTop);
@@ -271,7 +272,8 @@ export default function Verso({
           <div className="vrs-rules" aria-hidden><i /><i /><i /><i /><i /></div>
           <div className="vrs-fig">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={portrait} alt="A man in green light, facing the camera" className="vrs-still" data-gone={gl ? "" : undefined} />
+            <img src={portrait} alt="A man in green light, facing the camera" className="vrs-still" data-on={flat ? "" : undefined} />
+            <noscript><style>{".vrs-still{opacity:1}"}</style></noscript>
             <canvas ref={cv} className="vrs-cv" data-on={gl ? "" : undefined} aria-hidden />
           </div>
           <div className="vrs-glare" aria-hidden />
@@ -339,9 +341,8 @@ const css = `
 .vrs-rules i:nth-child(1){left:140u}.vrs-rules i:nth-child(2){left:430u}.vrs-rules i:nth-child(3){left:720u}.vrs-rules i:nth-child(4){left:1010u}.vrs-rules i:nth-child(5){left:1300u}
 .vrs-fig{position:absolute;left:51%;bottom:0;height:93%;aspect-ratio:1024/1336;transform:translate3d(-50%,calc(var(--sc)*9%),0);-webkit-mask-image:linear-gradient(90deg,transparent 1%,#000 17%,#000 83%,transparent 99%);mask-image:linear-gradient(90deg,transparent 1%,#000 17%,#000 83%,transparent 99%)}
 .vrs-still,.vrs-cv{position:absolute;inset:0;width:100%;height:100%;display:block}
-.vrs-cv{opacity:0;transition:opacity .35s ease}
-.vrs-cv[data-on]{opacity:1}
-.vrs-still[data-gone]{opacity:0;transition:opacity .2s ease .35s}
+.vrs-still,.vrs-cv{opacity:0;transition:opacity .35s ease}
+.vrs-still[data-on],.vrs-cv[data-on]{opacity:1}
 .vrs-glare{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;opacity:calc(.12 + var(--key)*.88);
   background:radial-gradient(46% 62% at -4% 16%,rgba(232,255,196,.9) 0%,rgba(170,255,90,.42) 30%,rgba(120,255,40,0) 70%),radial-gradient(30% 36% at 33% 30%,rgba(190,255,130,.22),rgba(160,255,90,0) 70%)}
 .vrs-shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,22,10,0) 62%,rgba(0,33,16,.34) 100%),rgba(0,11,5,calc(var(--sc)*.4))}
