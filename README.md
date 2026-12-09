@@ -1,63 +1,118 @@
-<div align="center">
+<p align="center">
+  <img src="public/logo.svg" alt="Marius" width="320" />
+</p>
 
-# 🍷 mariusbc.fr
+<p align="center">
+  Le site personnel de Marius Biziere Couzinet : une page, un portrait qui tourne la tête, des liens autour.
+</p>
 
-**A personal portfolio — one interactive type-poster in a Swiss art direction.**
+<p align="center">
+  <img src="public/og.jpg" alt="Aperçu du site" width="720" />
+</p>
 
-![Next.js](https://img.shields.io/badge/Next.js_16-000000?style=flat-square&logo=next.js)
-![React](https://img.shields.io/badge/React_19-20232a?style=flat-square&logo=react)
-![TypeScript](https://img.shields.io/badge/TypeScript-3178c6?style=flat-square&logo=typescript&logoColor=white)
-![Tailwind](https://img.shields.io/badge/Tailwind_4-0b1120?style=flat-square&logo=tailwindcss)
-![GSAP](https://img.shields.io/badge/GSAP-0ae448?style=flat-square&logo=greensock&logoColor=black)
-![PostHog](https://img.shields.io/badge/PostHog-1d4aff?style=flat-square&logo=posthog&logoColor=white)
+## ✨ En bref
 
-</div>
+- 🎭 **Un portrait animé** en WebGL, qui suit la souris grâce à une carte de profondeur.
+- 🔗 **Des liens et un bouton principal** modifiables depuis un backoffice, sans toucher au code.
+- 🔎 **Le référencement** réglable depuis le même backoffice.
+- 🔊 **Un son doux par bouton**, avec un interrupteur pour couper.
+- ⏳ **Un loader** : le logo se remplit, puis le site s'ouvre derrière lui.
 
----
+Construit avec [Astro](https://astro.build), [React](https://react.dev) pour le hero et [EmDash](https://emdashcms.com) comme backoffice (base SQLite).
 
-## ✦ The project
+## 🚀 Lancer en local
 
-A portfolio with a strong point of view: a **burgundy** `#8E0320` ground, **bone**
-`#E7E4D8` ink, a single grotesk (**Archivo**), generous negative space, and a living
-**MARIUS** wordmark. Everything visible — links, the contact button, project
-screenshots — is driven from a tiny admin panel. **No database.**
+```bash
+npm install
+```
 
-## 🧱 Stack
+```bash
+npx emdash secrets generate --write=.env
+```
 
-| Area | Choice |
+```bash
+npm run seed
+```
+
+```bash
+npm run dev
+```
+
+| | Adresse |
 |---|---|
-| 🧩 **Framework** | Next.js 16 (App Router, `standalone` output) · React 19 · TypeScript |
-| 🎨 **Styling** | Tailwind CSS 4 (CSS-first) · Archivo (`next/font`, self-hosted) |
-| 🎞️ **Motion** | GSAP (entry timeline) · matter-js (Falling Text) · hand-rolled canvas effects |
-| 🛠️ **Admin UI** | shadcn/ui (Card · Button · Input · Label), themed burgundy/bone |
-| 🔐 **Auth** | `jose` (httpOnly JWT) + `bcryptjs` — single password-based admin |
-| 🗂️ **Data** | a single `config.json` on a volume — no database |
-| 📈 **Analytics** | PostHog (reverse-proxy, production-only) |
-| ✅ **Tests** | Vitest |
+| 🌐 Site | http://localhost:4321 |
+| 🛠️ Backoffice | http://localhost:4321/_emdash/admin |
+| 🔑 Connexion directe (local uniquement) | http://localhost:4321/_emdash/api/setup/dev-bypass?redirect=/_emdash/admin |
 
-## ✨ Highlights
+`npm run seed` crée la base (`data.db`) et la remplit depuis `seed/seed.json` : la page Accueil, les menus et les réglages.
+Sans cette commande, la base est créée au premier lancement avec les menus, mais sans la page Accueil.
 
-- 🖱️ **MARIUS** in *Text Pressure* — letter weight reacts to the cursor (variable font).
-- 🌀 Physics-based **Falling Text** tagline, **Click Spark** on click, **Noise** grain in the margins.
-- 🖼️ **Image Trail** — project screenshots streak across the edges as the cursor moves.
-- 🎬 Orchestrated **GSAP entry** (fade + rise + stagger), `prefers-reduced-motion`-safe.
-- 🧑‍💻 **Admin dashboard** — edit links, contact and images, with icon previews & thumbnails.
-- 🪶 **Zero database** — everything lives in a version-friendly `config.json`, read fresh on each request.
+## 🔗 Modifier les boutons
 
-## 🗺️ Structure
+Dans le backoffice, rubrique **Menus** :
 
+- **Liens autour du portrait** (`liens`) : les mots éparpillés autour du portrait. La première moitié se place à gauche, le reste à droite, dans l'ordre du menu. La mise en page a été réglée et vérifiée avec six liens.
+- **Bouton principal** (`cta`) : le bouton du bas. Seul le premier élément est affiché.
+
+Pour chaque élément : le libellé, l'URL (`https://`, `mailto:` ou `tel:`) et la cible (même fenêtre ou nouvel onglet).
+Les changements sont visibles au rechargement de la page, sans rebuild.
+
+## 🔎 Référencement
+
+Tout se règle dans le backoffice :
+
+- 📝 **Pages › Accueil** : le nom, le métier, la description pour Google, la présentation, les autres noms, les compétences et la société. Ces champs alimentent le titre, la description, le texte lu par les moteurs et les données structurées.
+- 🎯 **Pages › Accueil, panneau SEO** (colonne de droite) : un titre et une description qui remplacent ceux par défaut, l'image de partage, l'URL canonique, et l'interrupteur pour masquer la page aux moteurs.
+- ⚙️ **Paramètres** : le titre du site, son URL publique, les comptes sociaux, l'image de partage par défaut, le favicon, les balises de vérification Google et Bing, le contenu de `robots.txt`.
+
+Les profils cités dans les données structurées sont les liens du menu `liens` qui pointent vers LinkedIn, GitHub, X ou Instagram.
+`/robots.txt` et `/sitemap.xml` sont servis par EmDash. `public/llms.txt` est un fichier statique, à modifier à la main.
+
+> ⚠️ Un site créé par l'assistant d'installation démarre en mode « staging » : il demande aux moteurs de ne pas l'indexer.
+> Au lancement, passez-le en « Live » dans Paramètres › Général (Site Status).
+
+## 🐳 Déployer avec Docker
+
+```bash
+docker compose up -d --build
 ```
-app/         App Router routes (home · /admin · /api/*)
-components/  UI (home-content, dashboard-editor, canvas/physics effects, ui/* shadcn)
-lib/         config (JSON store) · session (auth) · dock-icons · utils
-public/      Assets (Archivo variable font)
-tests/       Vitest
+
+Le `docker-compose.yml` garde le nom de conteneur (`mariusbc`) et le port interne (3000) de l'ancien site : le reverse proxy n'a pas à changer. Aucun port n'est publié sur l'hôte.
+
+| Variable | Rôle |
+|---|---|
+| `EMDASH_ENCRYPTION_KEY` | Obligatoire. À générer une fois avec `npx emdash secrets generate`. |
+| `EMDASH_SITE_URL` | L'URL publique, à renseigner derrière un reverse proxy TLS. |
+
+- 🔒 L'image tourne sans root (utilisateur `node`), sans npm, avec un système de fichiers en lecture seule.
+- 💾 Seul le volume `/data` (base SQLite et médias) est inscriptible : c'est lui qu'il faut sauvegarder.
+- 🌱 Au premier démarrage, la base est créée et remplie depuis `seed/seed.json`. Ensuite le seed n'est plus rejoué.
+
+> ⚠️ Tant que l'assistant de configuration n'a pas été passé, le premier visiteur de `/_emdash/admin` peut créer le compte administrateur. À faire juste après la mise en ligne.
+
+### Sans Docker
+
+```bash
+npm run build
 ```
 
-## 🎨 Art direction
+```bash
+npm run seed
+```
 
-> Burgundy `#8E0320` · Bone `#E7E4D8` · Archivo · Swiss grid, generous negative space, flat.
+```bash
+npm start
+```
 
-<div align="center">
-<sub>© Marius BC — Dev · Music · SysAdmin · DevOps</sub>
-</div>
+`npm run seed` ne se lance qu'une fois, sur une base neuve. `data.db` et `uploads/` contiennent le contenu : à conserver sur un stockage persistant.
+
+## 📁 Fichiers
+
+| Fichier | Rôle |
+|---|---|
+| `src/pages/index.astro` | Lit la page Accueil, les menus et les réglages ; écrit les balises et les données structurées. |
+| `src/components/Verso.tsx` | Le hero (React) : portrait, loader, CSS et sons. |
+| `seed/seed.json` | Le contenu initial (page Accueil, menus, réglages). |
+| `public/logo.svg` | Le logo MARIUS en tracés vectoriels. |
+| `public/design/websites/verso/` | Le portrait détouré et sa carte de profondeur. |
+| `Dockerfile`, `docker/entrypoint.sh`, `docker-compose.yml` | L'image de production, son démarrage et son déploiement. |
