@@ -1,4 +1,3 @@
-"use client";
 // Construct Design · verso. Its motion is tuned by hand: leave the physics. https://www.tobiadonadon.com/projects/construct/design?block=verso
 
 /**
@@ -13,10 +12,12 @@
  *
  * Props
  *   brand     the giant word                                  "Verso"
+ *   links     the words scattered around the portrait (label, url): the first half down the left, the rest down the right
+ *   cta       the pill at the foot (label, url)
  *   portrait  the photograph, a transparent cut-out
  *   depth     its depth map: red = nearness (0.5 is the axis of the turn),
  *             green = what may move (1 the head, 0 the shoulders)
- *   accent    the red-orange                                  "#d83a16"
+ *   accent    the green                                       "#11804a"
  *   turn      how far the face turns, in degrees each way     12
  *   pace      how fast everything runs                        1
  *   flow      false: a box of height var(--design-h, 100svh). true: 100svh in the page
@@ -32,8 +33,11 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 
+type Item = { label: string; url: string; target?: string };
 type Props = {
   brand?: string;
+  links?: Item[];
+  cta?: Item;
   portrait?: string;
   depth?: string;
   accent?: string;
@@ -72,13 +76,24 @@ void main(){
   float hi=pow(dif,6.)*key;
   float band=exp(-pow((q.x+dm*.12-(.5+lx*.42))/.12,2.))*key;
   float rim=c.a*(1.-texture2D(F,q+vec2(sign(lx)*.004,-.001)).a);
-  vec3 warm=vec3(1.,.74,.46);
+  vec3 warm=vec3(.74,1.,.46);
   vec3 rgb=c.rgb*lit*(.84+.16*key)+c.rgb*warm*(hi*.8+band*.2)+c.a*warm*rim*key*.22;
   gl_FragColor=vec4(rgb,c.a);
 }`;
 
+/* the name as outlines of Inter Tight 800, one path per letter: it draws before the font has loaded */
+const LOGO = { w: 742.3, h: 153.0, d: [
+  "M0 2H44.6L82.4 94.2H84.1L122 2H166.7V151H131.4V59.4H130.4L94.4 150H72L36.3 59.1H35.1V151H0Z",
+  "M208.4 151H169.7L220.1 2H267.9L318.2 151H279.6L244.6 39.5H243.4ZM203.4 92.3H284.3V119.7H203.4Z",
+  "M321.4 151V2H382.8Q399.6 2 411.8 8Q424 14.1 430.6 25.2Q437.3 36.4 437.3 51.6Q437.3 67.1 430.5 77.9Q423.8 88.7 411.3 94.3Q398.8 100 381.8 100H342.9V71.6H375.1Q383.2 71.6 388.7 69.5Q394.3 67.4 397.1 62.9Q400 58.5 400 51.6Q400 44.7 397.1 40.1Q394.3 35.6 388.7 33.3Q383.2 31.1 375 31.1H357.3V151ZM403 151 366.7 82.9H405.2L442.4 151Z",
+  "M480 2V151H444.1V2Z",
+  "M579.7 2H615.6V98Q615.6 114.7 607.7 127Q599.8 139.4 585.6 146.2Q571.4 153 552.6 153Q533.7 153 519.6 146.2Q505.4 139.4 497.5 127Q489.6 114.7 489.6 98V2H525.5V95Q525.5 102.8 529 108.8Q532.4 114.8 538.5 118.2Q544.6 121.6 552.6 121.6Q560.6 121.6 566.7 118.2Q572.8 114.8 576.3 108.8Q579.7 102.8 579.7 95Z",
+  "M683.2 153Q664.5 153 650.6 147.3Q636.7 141.7 628.9 130.2Q621.2 118.8 621 101.4H655.4Q655.9 108.5 659.3 113.3Q662.8 118.2 668.7 120.7Q674.7 123.2 682.7 123.2Q690 123.2 695.1 121.2Q700.3 119.2 703.1 115.7Q705.9 112.2 705.9 107.6Q705.9 103.4 703.3 100.5Q700.7 97.5 695.4 95.2Q690.2 93 682 91.2L666.3 87.6Q647.1 83.2 636 73.2Q624.9 63.3 624.9 46.2Q624.9 32.4 632.4 22Q639.9 11.6 653 5.8Q666.2 0 683.2 0Q700.5 0 713.3 5.8Q726.1 11.7 733.1 22.2Q740.1 32.8 740.3 46.7H705.7Q705.1 38.7 699.3 34.2Q693.6 29.8 683.1 29.8Q676.1 29.8 671.4 31.6Q666.8 33.4 664.4 36.6Q662.1 39.8 662.1 43.8Q662.1 48.2 664.7 51.3Q667.3 54.4 672.2 56.5Q677.2 58.6 683.9 60.1L696.6 63Q707.6 65.4 716.1 69.4Q724.6 73.4 730.4 78.9Q736.3 84.4 739.3 91.6Q742.3 98.8 742.3 107.7Q742.3 121.9 735.2 132.1Q728.2 142.2 715 147.6Q701.8 153 683.2 153Z",
+] };
+
 /* ---- sound: soft sine notes, one per button, rising from the first button to the last ---- */
-const NOTES = [220, 261.63, 293.66, 329.63, 392, 440, 523.25]; // A3 C4 D4 E4 G4 A4 C5
+/* button n's note: a minor pentatonic scale up from A3 (A C D E G, then the next octave) */
+const pitch = (n: number) => 220 * 2 ** (Math.floor(n / 5) + [0, 3, 5, 7, 10][n % 5] / 12);
 const MUTE_KEY = "sound:muted";
 const listeners = new Set<() => void>();
 const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
@@ -96,15 +111,11 @@ function note(freq: number, gain: number, dur: number, delay = 0) {
   o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur + 0.02);
 }
 /* the mouse coming onto button n: its note, quiet and short. The click: the same note, fuller, with its fifth just after */
-const hover = (n: number) => (e: ReactPointerEvent) => { if (e.pointerType === "mouse") note(NOTES[n], 0.05, 0.4); };
-const click = (n: number) => () => { note(NOTES[n], 0.09, 0.8); note(NOTES[n] * 1.5, 0.04, 0.8, 0.07); };
+const hover = (n: number) => (e: ReactPointerEvent) => { if (e.pointerType === "mouse") note(pitch(n), 0.05, 0.4); };
+const click = (n: number) => () => { note(pitch(n), 0.09, 0.8); note(pitch(n) * 1.5, 0.04, 0.8, 0.07); };
 
-/* an outside link opens in a new tab; mail and phone stay here */
-const Link = ({ n, href, children }: { n: number; href: string; children: string }) => (
-  <a className={`vrs-link vrs-link${n}`} href={href} onPointerEnter={hover(n)} onClick={click(n)} {...(href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
-    {children}
-  </a>
-);
+/* a link opens where the admin says (the menu item's "Cible") */
+const out = ({ target }: Item) => (target === "_blank" ? { target, rel: "noopener noreferrer" } : {});
 
 const easeIO = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 /** Where her face is, t seconds into the loop: 1 = to the camera, -1 = turned away. One loop is 6.4 s. */
@@ -123,15 +134,20 @@ export default function Verso({
   brand = "Verso",
   portrait = DIR + "me-portrait.webp",
   depth = DIR + "me-depth.webp",
-  accent = "#d83a16",
+  accent = "#11804a",
   turn = 12,
   pace = 1,
   flow = false,
+  links = [],
+  cta,
 }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const cv = useRef<HTMLCanvasElement>(null);
   const [gl, setGl] = useState(false);
+  const [flat, setFlat] = useState(false); // no WebGL: the plain photograph instead
+  const [ripe, setRipe] = useState(false); // the loader stays long enough for the name to come in
+  useEffect(() => { const t = setTimeout(() => setRipe(true), 1300); return () => clearTimeout(t); }, []);
   const muted = useSyncExternalStore(subscribe, isMuted, () => false);
   const live = useRef({ turn, pace, flow });
   // eslint-disable-next-line react-hooks/refs
@@ -154,11 +170,11 @@ export default function Verso({
       const k = Math.min(1, 1100 / f.naturalWidth);
       canvas.width = Math.round(f.naturalWidth * k); canvas.height = Math.round(f.naturalHeight * k);
       const g = canvas.getContext("webgl", { premultipliedAlpha: true, alpha: true, antialias: false });
-      if (!g) return;
+      if (!g) return setFlat(true);
       const sh = (type: number, src: string) => { const s = g.createShader(type)!; g.shaderSource(s, src); g.compileShader(s); return s; };
       const pr = g.createProgram()!;
       g.attachShader(pr, sh(g.VERTEX_SHADER, VERT)); g.attachShader(pr, sh(g.FRAGMENT_SHADER, FRAG)); g.linkProgram(pr);
-      if (!g.getProgramParameter(pr, g.LINK_STATUS)) return;
+      if (!g.getProgramParameter(pr, g.LINK_STATUS)) return setFlat(true);
       g.useProgram(pr);
       g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer());
       g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), g.STATIC_DRAW);
@@ -178,7 +194,7 @@ export default function Verso({
       draw();
       setGl(true);
       kick();
-    }).catch(() => {});
+    }).catch(() => setFlat(true));
 
     /* where the page is */
     const top = () => (live.current.flow ? Math.max(0, -el.getBoundingClientRect().top) : sc.scrollTop);
@@ -259,16 +275,22 @@ export default function Verso({
   return (
     <div ref={root} className={`vrs-root${flow ? " vrs-flow" : ""}`} style={{ "--vrs-red": accent } as CSSProperties}>
       <style>{css}</style>
+      <div className="vrs-load" data-done={ripe && (gl || flat) ? "" : undefined} aria-hidden>
+        <i />
+        <div>{[0, 1].map((n) => <svg key={n} viewBox={`0 0 ${LOGO.w} ${LOGO.h}`}><path d={LOGO.d.join("")} /></svg>)}</div>
+      </div>
       <div ref={scroller} className="vrs-scroll" data-design-scroll>
         {/* ---------------------------------------------------------------- hero */}
-        <section className="vrs-hero" aria-label={`${brand}, a design studio`}>
+        <section className="vrs-hero" aria-label={brand}>
           <div className="vrs-bg" aria-hidden />
           <div className="vrs-leak" aria-hidden />
+          <div className="vrs-grain" aria-hidden />
           <div className="vrs-word" aria-hidden>{word}</div>
           <div className="vrs-rules" aria-hidden><i /><i /><i /><i /><i /></div>
           <div className="vrs-fig">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={portrait} alt="A man in red-orange light, turning his face to the camera" className="vrs-still" data-gone={gl ? "" : undefined} />
+            <img src={portrait} alt="A man in green light, facing the camera" className="vrs-still" data-on={flat ? "" : undefined} />
+            <noscript><style>{".vrs-still{opacity:1}.vrs-load{display:none}"}</style></noscript>
             <canvas ref={cv} className="vrs-cv" data-on={gl ? "" : undefined} aria-hidden />
           </div>
           <div className="vrs-glare" aria-hidden />
@@ -280,16 +302,23 @@ export default function Verso({
             Son<i aria-hidden />
           </button>
           <nav aria-label="Liens">
-            <Link n={0} href="mailto:marius.bc@ik.me">Mail</Link>
-            <Link n={1} href="tel:+33743682549">Téléphone</Link>
-            <Link n={2} href="https://status.mariusbc.fr">Infrastructure</Link>
-            <Link n={3} href="https://www.linkedin.com/in/marius-bzcn/">LinkedIn</Link>
-            <Link n={4} href="https://github.com/ItsMariusBC">GitHub</Link>
-            <Link n={5} href="https://x.com/mariusbc_">Twitter</Link>
-            <a className="vrs-cta" href="https://clyse.dev" target="_blank" rel="noopener noreferrer" onPointerEnter={hover(6)} onClick={click(6)}>
-              Travailler ensemble
-              <span aria-hidden><svg viewBox="0 0 14 14"><path d="M3 11L11 3M5 3h6v6" /></svg></span>
-            </a>
+            {links.map((l, n) => {
+              /* the first half down the left, the rest down the right; on each side every other word steps in */
+              const half = Math.ceil(links.length / 2), right = n >= half, i = right ? n - half : n, k = right ? links.length - half : half;
+              const step = k > 1 ? Math.min(16, 36 / (k - 1)) : 0;
+              return (
+                <a key={n} className={`vrs-link vrs-link-${right ? "r" : "l"}${i % 2 ? " vrs-link-in" : ""}`} style={{ "--t": `${(right ? 52 : 56) + step * (i - (k - 1) / 2)}%`, "--row": k - 1 - i } as CSSProperties}
+                  href={l.url} onPointerEnter={hover(n)} onClick={click(n)} {...out(l)}>
+                  {l.label}
+                </a>
+              );
+            })}
+            {cta && (
+              <a className="vrs-cta" href={cta.url} onPointerEnter={hover(links.length)} onClick={click(links.length)} {...out(cta)}>
+                {cta.label}
+                <span aria-hidden><svg viewBox="0 0 14 14"><path d="M3 11L11 3M5 3h6v6" /></svg></span>
+              </a>
+            )}
           </nav>
         </section>
       </div>
@@ -300,7 +329,6 @@ export default function Verso({
 /* Every length is written in "u": one pixel of the 1440-wide design (and, under 700px, one pixel of a 390-wide
    phone), so the whole page scales with its container. `12u` below becomes calc(12*var(--u)). */
 const css = `
-@import url("https://fonts.googleapis.com/css2?family=Inter+Tight:wght@800&display=swap");
 .vrs-root{container-type:inline-size;width:100%;height:var(--design-h,100svh);min-height:640px;position:relative;overflow:hidden;isolation:isolate;background:var(--vrs-red);color:#fff;font-family:"Inter Tight","Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 .vrs-root,.vrs-root *,.vrs-root *::before,.vrs-root *::after{box-sizing:border-box}
 :where(.vrs-root) :is(img,canvas,svg){display:block;max-width:none}
@@ -317,61 +345,68 @@ const css = `
 /* ---------- hero ---------- */
 .vrs-hero{position:relative;overflow:hidden;background:var(--vrs-red);--key:1;--sw:1;--so:0;--sc:0}
 .vrs-bg{position:absolute;inset:0;background:
-  linear-gradient(90deg,rgba(90,10,0,.34) 0%,transparent 16%,transparent 78%,rgba(110,14,0,.3) 90%,rgba(60,6,0,.18) 100%),
-  radial-gradient(120% 95% at 50% 34%,color-mix(in srgb,var(--vrs-red) 78%,#ffb26b) 0%,var(--vrs-red) 46%,color-mix(in srgb,var(--vrs-red) 72%,#3a0500) 100%)}
+  linear-gradient(90deg,rgba(0,50,23,.34) 0%,transparent 16%,transparent 78%,rgba(0,61,29,.3) 90%,rgba(0,33,16,.18) 100%),
+  radial-gradient(120% 95% at 50% 34%,color-mix(in srgb,var(--vrs-red) 78%,#b2ff6b) 0%,var(--vrs-red) 46%,color-mix(in srgb,var(--vrs-red) 72%,#00260f) 100%)}
 .vrs-bg::after{content:"";position:absolute;inset:0;opacity:.5;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 .vrs-leak{position:absolute;inset:-10% -10% -10% -10%;opacity:calc(.25 + var(--key)*.75);transform:translate3d(calc((var(--key) - .6)*40u),0,0);
-  background:linear-gradient(118deg,transparent 0 8%,rgba(255,196,128,.2) 14%,transparent 21%,transparent 25%,rgba(255,170,96,.13) 30%,transparent 37%),linear-gradient(64deg,transparent 0 70%,rgba(255,150,80,.14) 78%,transparent 86%);filter:blur(14u)}
+  background:linear-gradient(118deg,transparent 0 8%,rgba(196,255,128,.2) 14%,transparent 21%,transparent 25%,rgba(170,255,96,.13) 30%,transparent 37%),linear-gradient(64deg,transparent 0 70%,rgba(150,255,80,.14) 78%,transparent 86%);filter:blur(14u)}
 .vrs-word{position:absolute;left:0;right:0;top:22u;text-align:center;font-weight:800;font-size:319u;line-height:.8;letter-spacing:-.035em;text-indent:-.035em;white-space:nowrap;color:transparent;
-  background:linear-gradient(100deg,rgba(255,226,180,0) 0 34%,rgba(255,232,196,calc(var(--so)*.85)) 50%,rgba(255,226,180,0) 66% 100%) no-repeat,linear-gradient(rgba(255,160,96,.42),rgba(255,160,96,.42));background-size:60% 100%,100% 100%;background-position:calc(-80% + var(--sw)*260%) 0,0 0;
+  background:linear-gradient(100deg,rgba(226,255,180,0) 0 34%,rgba(232,255,196,calc(var(--so)*.85)) 50%,rgba(226,255,180,0) 66% 100%) no-repeat,linear-gradient(rgba(160,255,96,.42),rgba(160,255,96,.42));background-size:60% 100%,100% 100%;background-position:calc(-80% + var(--sw)*260%) 0,0 0;
   -webkit-background-clip:text;background-clip:text;transform:translate3d(0,calc(var(--sc)*-70u),0);user-select:none}
 .vrs-rules{position:absolute;inset:0;pointer-events:none}
 .vrs-rules i{position:absolute;top:0;bottom:0;width:1px;background:rgba(255,255,255,.1)}
 .vrs-rules i:nth-child(1){left:140u}.vrs-rules i:nth-child(2){left:430u}.vrs-rules i:nth-child(3){left:720u}.vrs-rules i:nth-child(4){left:1010u}.vrs-rules i:nth-child(5){left:1300u}
 .vrs-fig{position:absolute;left:51%;bottom:0;height:93%;aspect-ratio:1024/1336;transform:translate3d(-50%,calc(var(--sc)*9%),0);-webkit-mask-image:linear-gradient(90deg,transparent 1%,#000 17%,#000 83%,transparent 99%);mask-image:linear-gradient(90deg,transparent 1%,#000 17%,#000 83%,transparent 99%)}
 .vrs-still,.vrs-cv{position:absolute;inset:0;width:100%;height:100%;display:block}
-.vrs-cv{opacity:0;transition:opacity .35s ease}
-.vrs-cv[data-on]{opacity:1}
-.vrs-still[data-gone]{opacity:0;transition:opacity .2s ease .35s}
+.vrs-grain{position:absolute;inset:0;pointer-events:none;mix-blend-mode:soft-light;opacity:.6;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.vrs-load{position:fixed;inset:0;z-index:60;display:grid;place-items:center;overflow:hidden;transition:visibility 0s 1.1s}
+.vrs-load>*{grid-area:1/1}
+.vrs-load i{width:0;height:0;border-radius:90px;box-shadow:0 0 0 200vmax #0a3521;transition:width .95s cubic-bezier(.7,0,.2,1),height .95s cubic-bezier(.7,0,.2,1),border-radius .95s cubic-bezier(.7,0,.2,1)}
+.vrs-load div{position:relative;width:min(46vw,420px);transition:opacity .35s ease .6s}
+.vrs-load svg{display:block;fill:rgba(244,255,230,.2)}
+.vrs-load svg+svg{position:absolute;inset:0;fill:#f4ffe6;clip-path:inset(100% 0 0 0);animation:vrs-fill 1.05s cubic-bezier(.6,0,.3,1) .1s forwards}
+.vrs-load[data-done]{visibility:hidden;pointer-events:none}
+.vrs-load[data-done] i{width:100vw;height:100vh;border-radius:0}
+.vrs-load[data-done] div{opacity:0}
+@keyframes vrs-fill{to{clip-path:inset(0)}}
+.vrs-still,.vrs-cv{opacity:0;transition:opacity .35s ease}
+.vrs-still[data-on],.vrs-cv[data-on]{opacity:1}
 .vrs-glare{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;opacity:calc(.12 + var(--key)*.88);
-  background:radial-gradient(46% 62% at -4% 16%,rgba(255,232,196,.9) 0%,rgba(255,170,90,.42) 30%,rgba(255,120,40,0) 70%),radial-gradient(30% 36% at 33% 30%,rgba(255,190,130,.22),rgba(255,160,90,0) 70%)}
-.vrs-shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(40,4,0,0) 62%,rgba(60,6,0,.34) 100%),rgba(20,2,0,calc(var(--sc)*.4))}
-.vrs-spark{position:absolute;width:10u;height:10u;fill:#ffb37a;margin:-5u 0 0 -5u;animation:vrs-twinkle 3.6s ease-in-out infinite}
+  background:radial-gradient(46% 62% at -4% 16%,rgba(232,255,196,.9) 0%,rgba(170,255,90,.42) 30%,rgba(120,255,40,0) 70%),radial-gradient(30% 36% at 33% 30%,rgba(190,255,130,.22),rgba(160,255,90,0) 70%)}
+.vrs-shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,22,10,0) 62%,rgba(0,33,16,.34) 100%),rgba(0,11,5,calc(var(--sc)*.4))}
+.vrs-spark{position:absolute;width:10u;height:10u;fill:#b3ff7a;margin:-5u 0 0 -5u;animation:vrs-twinkle 3.6s ease-in-out infinite}
 .vrs-spark0{left:140u;top:27%}.vrs-spark1{left:430u;top:14.5%;animation-delay:-1.1s}.vrs-spark2{left:1010u;top:14.5%;animation-delay:-2.3s}
 .vrs-spark3{left:1300u;top:27%;animation-delay:-.6s}.vrs-spark4{left:140u;top:47%;animation-delay:-2.9s}.vrs-spark5{left:1010u;top:47%;animation-delay:-1.7s}
 @keyframes vrs-twinkle{0%,100%{transform:scale(.55) rotate(0deg);opacity:.45}50%{transform:scale(1.25) rotate(45deg);opacity:1}}
 
 /* ---------- the sound switch, in the top right corner: a small pill of the same frosted glass as the call below ---------- */
 .vrs-mute{position:absolute;top:20u;right:20u;z-index:3;display:flex;align-items:center;gap:10u;height:36u;padding:0 9u 0 15u;margin:0;border-radius:99u;cursor:pointer;appearance:none;-webkit-appearance:none;-webkit-tap-highlight-color:transparent;
-  font:inherit;font-weight:800;font-size:11u;line-height:1;letter-spacing:.06em;text-transform:uppercase;color:#fff4e6;background:rgba(255,232,206,.14);border:1px solid rgba(255,232,206,.3);
+  font:inherit;font-weight:800;font-size:11u;line-height:1;letter-spacing:.06em;text-transform:uppercase;color:#f4ffe6;background:rgba(232,255,206,.14);border:1px solid rgba(232,255,206,.3);
   -webkit-backdrop-filter:blur(16u) saturate(1.3);backdrop-filter:blur(16u) saturate(1.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.22);transition:background-color .45s ease,border-color .45s ease,color .45s ease}
-.vrs-mute:hover{background:rgba(255,232,206,.24);border-color:rgba(255,232,206,.5)}
-.vrs-mute i{position:relative;width:32u;height:18u;border-radius:99u;background:rgba(255,232,206,.26);transition:background-color .45s ease}
-.vrs-mute i::after{content:"";position:absolute;top:3u;left:3u;width:12u;height:12u;border-radius:50%;background:#fff4e6;transform:translateX(14u);transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .45s ease}
-.vrs-mute[aria-checked="false"]{color:rgba(255,244,230,.6)}
-.vrs-mute[aria-checked="false"] i{background:rgba(60,6,0,.3)}
+.vrs-mute:hover{background:rgba(232,255,206,.24);border-color:rgba(232,255,206,.5)}
+.vrs-mute i{position:relative;width:32u;height:18u;border-radius:99u;background:rgba(232,255,206,.26);transition:background-color .45s ease}
+.vrs-mute i::after{content:"";position:absolute;top:3u;left:3u;width:12u;height:12u;border-radius:50%;background:#f4ffe6;transform:translateX(14u);transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .45s ease}
+.vrs-mute[aria-checked="false"]{color:rgba(244,255,230,.6)}
+.vrs-mute[aria-checked="false"] i{background:rgba(0,33,16,.3)}
 .vrs-mute[aria-checked="false"] i::after{transform:none;opacity:.6}
 .vrs-mute[aria-checked="false"] i{opacity:.35}
 
 /* ---------- the links: bare words in the weight of the name, scattered down both sides; the call to work together at the foot ---------- */
 .vrs-link{position:absolute;z-index:2;padding:8u;margin:-8u;font-weight:800;font-size:26u;line-height:1;letter-spacing:-.02em;text-transform:uppercase;white-space:nowrap;color:rgba(255,255,255,.6);transition:color .25s}
 .vrs-link:hover{color:#fff}
-.vrs-link0{left:140u;top:40%}
-.vrs-link1{left:228u;top:56%}
-.vrs-link2{left:140u;top:72%}
-.vrs-link3{left:1010u;top:36%}
-.vrs-link4{right:140u;top:52%}
-.vrs-link5{left:1010u;top:68%}
+.vrs-link{top:var(--t)}
+.vrs-link-l{left:140u}.vrs-link-l.vrs-link-in{left:228u}
+.vrs-link-r{left:1010u}.vrs-link-r.vrs-link-in{left:auto;right:140u}
 /* the call to work together: a pill of frosted, warm glass with a slow breathing glow */
 .vrs-cta{position:absolute;left:50%;bottom:40u;z-index:2;transform:translateX(-50%);display:flex;align-items:center;gap:16u;height:58u;padding:0 10u 0 30u;border-radius:99u;white-space:nowrap;
-  font-weight:800;font-size:15u;letter-spacing:.01em;text-transform:uppercase;color:#fff4e6;background:rgba(255,232,206,.14);border:1px solid rgba(255,232,206,.3);
-  -webkit-backdrop-filter:blur(16u) saturate(1.3);backdrop-filter:blur(16u) saturate(1.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 12u 44u rgba(255,150,80,.22);
+  font-weight:800;font-size:15u;letter-spacing:.01em;text-transform:uppercase;color:#f4ffe6;background:rgba(232,255,206,.14);border:1px solid rgba(232,255,206,.3);
+  -webkit-backdrop-filter:blur(16u) saturate(1.3);backdrop-filter:blur(16u) saturate(1.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 12u 44u rgba(150,255,80,.22);
   transition:background-color .45s ease,border-color .45s ease,transform .45s cubic-bezier(.2,.8,.2,1);animation:vrs-breathe 4.8s ease-in-out infinite}
-.vrs-cta:hover{background:rgba(255,232,206,.24);border-color:rgba(255,232,206,.5);transform:translateX(-50%) translateY(-2u)}
-.vrs-cta span{display:grid;place-items:center;width:38u;height:38u;border-radius:50%;background:#fff4e6;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
-.vrs-cta svg{width:13u;height:13u;stroke:#7a1f08;stroke-width:1.6;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.vrs-cta:hover{background:rgba(232,255,206,.24);border-color:rgba(232,255,206,.5);transform:translateX(-50%) translateY(-2u)}
+.vrs-cta span{display:grid;place-items:center;width:38u;height:38u;border-radius:50%;background:#f4ffe6;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.vrs-cta svg{width:13u;height:13u;stroke:#0a4a28;stroke-width:1.6;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .vrs-cta:hover span{transform:rotate(45deg)}
-@keyframes vrs-breathe{0%,100%{box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 12u 44u rgba(255,150,80,.16)}50%{box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 12u 60u rgba(255,170,100,.38)}}
+@keyframes vrs-breathe{0%,100%{box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 12u 44u rgba(150,255,80,.16)}50%{box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 12u 60u rgba(170,255,100,.38)}}
 
 /* ---------- the phone: the portrait larger under the name ---------- */
 @container (max-width:700px){
@@ -379,16 +414,17 @@ const css = `
   .vrs-rules i:nth-child(1){left:20u}.vrs-rules i:nth-child(2){left:136.6u}.vrs-rules i:nth-child(3){left:195u}.vrs-rules i:nth-child(4){left:253.3u}.vrs-rules i:nth-child(5){left:370u}
   .vrs-word{font-size:98u;top:94u}
   .vrs-fig{left:55%;height:81%}
-  .vrs-shade{background:linear-gradient(180deg,rgba(60,6,0,0) 50%,rgba(70,8,0,.72) 84%,rgba(70,8,0,.82) 100%),rgba(20,2,0,calc(var(--sc)*.4))}
+  .vrs-shade{background:linear-gradient(180deg,rgba(0,33,16,0) 50%,rgba(0,38,18,.72) 84%,rgba(0,38,18,.82) 100%),rgba(0,11,5,calc(var(--sc)*.4))}
   .vrs-mute{top:14u;right:14u}
   .vrs-link{font-size:19u;padding:12u 8u;margin:-12u -8u;top:auto}
-  .vrs-link0{left:20u;bottom:206u}.vrs-link3{left:auto;right:20u;bottom:206u}
-  .vrs-link1{left:52u;bottom:160u}.vrs-link4{right:48u;bottom:160u}
-  .vrs-link2{left:20u;bottom:114u}.vrs-link5{left:auto;right:20u;bottom:114u}
+  .vrs-link{bottom:calc(var(--row)*46u + 114u)}
+  .vrs-link-l{left:20u}.vrs-link-l.vrs-link-in{left:52u}
+  .vrs-link-r{left:auto;right:20u}.vrs-link-r.vrs-link-in{right:48u}
   .vrs-cta{bottom:30u}
   .vrs-spark0{left:20u;top:13%}.vrs-spark1{left:136.6u;top:13%}.vrs-spark2{left:253.3u;top:13%}.vrs-spark3{left:370u;top:13%}.vrs-spark4{left:20u;top:31%}.vrs-spark5{left:370u;top:31%}
 }
 @media (prefers-reduced-motion:reduce){
+  .vrs-load svg+svg{clip-path:none;animation:none}
   .vrs-spark,.vrs-cta{animation:none!important}
   .vrs-root *{transition-duration:.01ms!important}
 }

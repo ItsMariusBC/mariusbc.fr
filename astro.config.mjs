@@ -1,0 +1,26 @@
+import node from "@astrojs/node";
+import react from "@astrojs/react";
+import { defineConfig } from "astro/config";
+import emdash, { local } from "emdash/astro";
+import { sqlite } from "emdash/db";
+
+// Dossier de la base et des médias : le dossier courant en local, /data dans l'image Docker
+const data = process.env.EMDASH_DATA_DIR ?? ".";
+
+export default defineConfig({
+	output: "server",
+	adapter: node({
+		mode: "standalone",
+	}),
+	integrations: [
+		react(),
+		emdash({
+			database: sqlite({ url: `file:${data}/data.db` }),
+			storage: local({
+				directory: `${data}/uploads`,
+				baseUrl: "/_emdash/api/media/file",
+			}),
+		}),
+	],
+	devToolbar: { enabled: false },
+});

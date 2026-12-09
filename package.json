@@ -1,24 +1,32 @@
 {
   "name": "marius-portfolio",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
+  "type": "module",
+  "emdash": {
+    "label": "mariusbc.fr",
+    "seed": "seed/seed.json"
+  },
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "eslint"
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "start": "node ./dist/server/entry.mjs",
+    "typecheck": "astro check",
+    "seed": "emdash seed"
   },
   "dependencies": {
-    "next": "16.5.1",
-    "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "@astrojs/node": "^11.1.5",
+    "@astrojs/react": "^7.0.0",
+    "astro": "^7.3.2",
+    "emdash": "^1.7.0",
+    "react": "19.2.4",
+    "react-dom": "19.2.4"
   },
   "devDependencies": {
-    "@types/node": "^20",
+    "@astrojs/check": "^0.9.10",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "eslint": "^10",
-    "eslint-config-next": "16.5.1",
     "typescript": "^5"
   }
 }

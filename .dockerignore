@@ -1,0 +1,15 @@
+# Tout ce qui n'entre pas dans le build, et surtout pas les secrets ni les données
+.git
+.gitignore
+.dockerignore
+Dockerfile
+README.md
+node_modules
+dist
+.astro
+.emdash
+.env
+.env.*
+data.db
+data.db-*
+uploads
