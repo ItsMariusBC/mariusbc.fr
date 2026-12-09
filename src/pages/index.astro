@@ -1,0 +1,34 @@
+---
+import { getMenu } from "emdash";
+import Verso from "../components/Verso";
+
+// The buttons are two menus edited in the admin (/_emdash/admin): "liens" around the portrait, "cta" at the foot.
+const [liens, cta] = await Promise.all([getMenu("liens"), getMenu("cta")]);
+const item = ({ label, url, target }: { label: string; url: string; target?: string }) => ({ label, url, target });
+const links = (liens?.items ?? []).map(item);
+const action = cta?.items[0];
+---
+
+<!doctype html>
+<html lang="fr">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Marius Biziere Couzinet — Développeur Fullstack & DevOps · UI/UX</title>
+		<meta
+			name="description"
+			content="Marius Biziere Couzinet (Marius BC) — développeur fullstack & DevOps, ingénieur Web et UI/UX, freelance. Fondateur de Clyse."
+		/>
+		<style is:global>
+			html,
+			body {
+				margin: 0;
+			}
+		</style>
+	</head>
+	<body>
+		<main>
+			<Verso client:load flow brand="Marius" links={links} cta={action && item(action)} />
+		</main>
+	</body>
+</html>

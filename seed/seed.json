@@ -1,0 +1,32 @@
+{
+	"$schema": "https://emdashcms.com/seed.schema.json",
+	"version": "1",
+	"meta": {
+		"name": "mariusbc.fr",
+		"description": "Les liens et le bouton principal de la page d'accueil",
+		"author": "Marius BC"
+	},
+	"settings": {
+		"title": "Marius",
+		"tagline": "Développeur fullstack & DevOps, ingénieur UI/UX"
+	},
+	"menus": [
+		{
+			"name": "liens",
+			"label": "Liens autour du portrait",
+			"items": [
+				{ "type": "custom", "label": "Mail", "url": "mailto:marius.bc@ik.me" },
+				{ "type": "custom", "label": "Téléphone", "url": "tel:+33743682549" },
+				{ "type": "custom", "label": "Infrastructure", "url": "https://status.mariusbc.fr", "target": "_blank" },
+				{ "type": "custom", "label": "LinkedIn", "url": "https://www.linkedin.com/in/marius-bzcn/", "target": "_blank" },
+				{ "type": "custom", "label": "GitHub", "url": "https://github.com/ItsMariusBC", "target": "_blank" },
+				{ "type": "custom", "label": "Twitter", "url": "https://x.com/mariusbc_", "target": "_blank" }
+			]
+		},
+		{
+			"name": "cta",
+			"label": "Bouton principal",
+			"items": [{ "type": "custom", "label": "Travailler ensemble", "url": "https://clyse.dev", "target": "_blank" }]
+		}
+	]
+}

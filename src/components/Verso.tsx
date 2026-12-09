@@ -1,4 +1,3 @@
-"use client";
 // Construct Design · verso. Its motion is tuned by hand: leave the physics. https://www.tobiadonadon.com/projects/construct/design?block=verso
 
 /**
@@ -13,6 +12,8 @@
  *
  * Props
  *   brand     the giant word                                  "Verso"
+ *   links     the words scattered around the portrait (label, url): the first half down the left, the rest down the right
+ *   cta       the pill at the foot (label, url)
  *   portrait  the photograph, a transparent cut-out
  *   depth     its depth map: red = nearness (0.5 is the axis of the turn),
  *             green = what may move (1 the head, 0 the shoulders)
@@ -32,8 +33,11 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 
+type Item = { label: string; url: string; target?: string };
 type Props = {
   brand?: string;
+  links?: Item[];
+  cta?: Item;
   portrait?: string;
   depth?: string;
   accent?: string;
@@ -78,7 +82,8 @@ void main(){
 }`;
 
 /* ---- sound: soft sine notes, one per button, rising from the first button to the last ---- */
-const NOTES = [220, 261.63, 293.66, 329.63, 392, 440, 523.25]; // A3 C4 D4 E4 G4 A4 C5
+/* button n's note: a minor pentatonic scale up from A3 (A C D E G, then the next octave) */
+const pitch = (n: number) => 220 * 2 ** (Math.floor(n / 5) + [0, 3, 5, 7, 10][n % 5] / 12);
 const MUTE_KEY = "sound:muted";
 const listeners = new Set<() => void>();
 const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
@@ -96,15 +101,11 @@ function note(freq: number, gain: number, dur: number, delay = 0) {
   o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur + 0.02);
 }
 /* the mouse coming onto button n: its note, quiet and short. The click: the same note, fuller, with its fifth just after */
-const hover = (n: number) => (e: ReactPointerEvent) => { if (e.pointerType === "mouse") note(NOTES[n], 0.05, 0.4); };
-const click = (n: number) => () => { note(NOTES[n], 0.09, 0.8); note(NOTES[n] * 1.5, 0.04, 0.8, 0.07); };
+const hover = (n: number) => (e: ReactPointerEvent) => { if (e.pointerType === "mouse") note(pitch(n), 0.05, 0.4); };
+const click = (n: number) => () => { note(pitch(n), 0.09, 0.8); note(pitch(n) * 1.5, 0.04, 0.8, 0.07); };
 
-/* an outside link opens in a new tab; mail and phone stay here */
-const Link = ({ n, href, children }: { n: number; href: string; children: string }) => (
-  <a className={`vrs-link vrs-link${n}`} href={href} onPointerEnter={hover(n)} onClick={click(n)} {...(href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
-    {children}
-  </a>
-);
+/* a link opens where the admin says (the menu item's "Cible") */
+const out = ({ target }: Item) => (target === "_blank" ? { target, rel: "noopener noreferrer" } : {});
 
 const easeIO = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 /** Where her face is, t seconds into the loop: 1 = to the camera, -1 = turned away. One loop is 6.4 s. */
@@ -127,6 +128,8 @@ export default function Verso({
   turn = 12,
   pace = 1,
   flow = false,
+  links = [],
+  cta,
 }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
@@ -261,7 +264,7 @@ export default function Verso({
       <style>{css}</style>
       <div ref={scroller} className="vrs-scroll" data-design-scroll>
         {/* ---------------------------------------------------------------- hero */}
-        <section className="vrs-hero" aria-label={`${brand}, a design studio`}>
+        <section className="vrs-hero" aria-label={brand}>
           <div className="vrs-bg" aria-hidden />
           <div className="vrs-leak" aria-hidden />
           <div className="vrs-word" aria-hidden>{word}</div>
@@ -280,16 +283,23 @@ export default function Verso({
             Son<i aria-hidden />
           </button>
           <nav aria-label="Liens">
-            <Link n={0} href="mailto:marius.bc@ik.me">Mail</Link>
-            <Link n={1} href="tel:+33743682549">Téléphone</Link>
-            <Link n={2} href="https://status.mariusbc.fr">Infrastructure</Link>
-            <Link n={3} href="https://www.linkedin.com/in/marius-bzcn/">LinkedIn</Link>
-            <Link n={4} href="https://github.com/ItsMariusBC">GitHub</Link>
-            <Link n={5} href="https://x.com/mariusbc_">Twitter</Link>
-            <a className="vrs-cta" href="https://clyse.dev" target="_blank" rel="noopener noreferrer" onPointerEnter={hover(6)} onClick={click(6)}>
-              Travailler ensemble
-              <span aria-hidden><svg viewBox="0 0 14 14"><path d="M3 11L11 3M5 3h6v6" /></svg></span>
-            </a>
+            {links.map((l, n) => {
+              /* the first half down the left, the rest down the right; on each side every other word steps in */
+              const half = Math.ceil(links.length / 2), right = n >= half, i = right ? n - half : n, k = right ? links.length - half : half;
+              const step = k > 1 ? Math.min(16, 36 / (k - 1)) : 0;
+              return (
+                <a key={n} className={`vrs-link vrs-link-${right ? "r" : "l"}${i % 2 ? " vrs-link-in" : ""}`} style={{ "--t": `${(right ? 52 : 56) + step * (i - (k - 1) / 2)}%`, "--row": k - 1 - i } as CSSProperties}
+                  href={l.url} onPointerEnter={hover(n)} onClick={click(n)} {...out(l)}>
+                  {l.label}
+                </a>
+              );
+            })}
+            {cta && (
+              <a className="vrs-cta" href={cta.url} onPointerEnter={hover(links.length)} onClick={click(links.length)} {...out(cta)}>
+                {cta.label}
+                <span aria-hidden><svg viewBox="0 0 14 14"><path d="M3 11L11 3M5 3h6v6" /></svg></span>
+              </a>
+            )}
           </nav>
         </section>
       </div>
@@ -356,12 +366,9 @@ const css = `
 /* ---------- the links: bare words in the weight of the name, scattered down both sides; the call to work together at the foot ---------- */
 .vrs-link{position:absolute;z-index:2;padding:8u;margin:-8u;font-weight:800;font-size:26u;line-height:1;letter-spacing:-.02em;text-transform:uppercase;white-space:nowrap;color:rgba(255,255,255,.6);transition:color .25s}
 .vrs-link:hover{color:#fff}
-.vrs-link0{left:140u;top:40%}
-.vrs-link1{left:228u;top:56%}
-.vrs-link2{left:140u;top:72%}
-.vrs-link3{left:1010u;top:36%}
-.vrs-link4{right:140u;top:52%}
-.vrs-link5{left:1010u;top:68%}
+.vrs-link{top:var(--t)}
+.vrs-link-l{left:140u}.vrs-link-l.vrs-link-in{left:228u}
+.vrs-link-r{left:1010u}.vrs-link-r.vrs-link-in{left:auto;right:140u}
 /* the call to work together: a pill of frosted, warm glass with a slow breathing glow */
 .vrs-cta{position:absolute;left:50%;bottom:40u;z-index:2;transform:translateX(-50%);display:flex;align-items:center;gap:16u;height:58u;padding:0 10u 0 30u;border-radius:99u;white-space:nowrap;
   font-weight:800;font-size:15u;letter-spacing:.01em;text-transform:uppercase;color:#fff4e6;background:rgba(255,232,206,.14);border:1px solid rgba(255,232,206,.3);
@@ -382,9 +389,9 @@ const css = `
   .vrs-shade{background:linear-gradient(180deg,rgba(60,6,0,0) 50%,rgba(70,8,0,.72) 84%,rgba(70,8,0,.82) 100%),rgba(20,2,0,calc(var(--sc)*.4))}
   .vrs-mute{top:14u;right:14u}
   .vrs-link{font-size:19u;padding:12u 8u;margin:-12u -8u;top:auto}
-  .vrs-link0{left:20u;bottom:206u}.vrs-link3{left:auto;right:20u;bottom:206u}
-  .vrs-link1{left:52u;bottom:160u}.vrs-link4{right:48u;bottom:160u}
-  .vrs-link2{left:20u;bottom:114u}.vrs-link5{left:auto;right:20u;bottom:114u}
+  .vrs-link{bottom:calc(var(--row)*46u + 114u)}
+  .vrs-link-l{left:20u}.vrs-link-l.vrs-link-in{left:52u}
+  .vrs-link-r{left:auto;right:20u}.vrs-link-r.vrs-link-in{right:48u}
   .vrs-cta{bottom:30u}
   .vrs-spark0{left:20u;top:13%}.vrs-spark1{left:136.6u;top:13%}.vrs-spark2{left:253.3u;top:13%}.vrs-spark3{left:370u;top:13%}.vrs-spark4{left:20u;top:31%}.vrs-spark5{left:370u;top:31%}
 }

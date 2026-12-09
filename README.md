@@ -1,36 +1,46 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# mariusbc.fr
 
-## Getting Started
+Page unique : un portrait animé (WebGL), le nom en grand, des liens autour et un bouton principal.
+Site [Astro](https://astro.build) avec [EmDash](https://emdashcms.com) comme backoffice.
 
-First, run the development server:
+## Lancer en local
 
 ```bash
+npm install
+npx emdash secrets generate --write=.env
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- Site : http://localhost:4321
+- Admin : http://localhost:4321/_emdash/admin
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Au premier lancement, la base (`data.db`, SQLite) est créée et remplie depuis `seed/seed.json`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Modifier les boutons
 
-## Learn More
+Dans l'admin, rubrique **Menus** :
 
-To learn more about Next.js, take a look at the following resources:
+- **Liens autour du portrait** (`liens`) : les mots éparpillés autour du portrait. La première moitié se place
+  à gauche, le reste à droite, dans l'ordre du menu. La mise en page a été réglée et vérifiée avec six liens.
+- **Bouton principal** (`cta`) : le bouton du bas. Seul le premier élément est affiché.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Pour chaque élément : le libellé, l'URL (`https://`, `mailto:` ou `tel:`) et la cible (même fenêtre ou nouvel onglet).
+Les changements sont visibles au rechargement de la page, sans rebuild.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Production
 
-## Deploy on Vercel
+```bash
+npm run build
+npm start
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- `EMDASH_ENCRYPTION_KEY` est requis (voir `.env.example`).
+- Derrière un reverse proxy TLS, renseigner `EMDASH_SITE_URL` avec l'URL publique.
+- `data.db` et `uploads/` contiennent le contenu : à conserver sur un volume persistant.
+- Le premier accès à l'admin ouvre l'assistant de configuration, qui crée le compte administrateur.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Fichiers
+
+- `src/pages/index.astro` : lit les deux menus et les passe au composant.
+- `src/components/Verso.tsx` : le hero (React), son CSS et ses sons.
+- `seed/seed.json` : le contenu initial des menus.
