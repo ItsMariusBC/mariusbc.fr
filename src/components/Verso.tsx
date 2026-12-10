@@ -169,7 +169,7 @@ export default function Verso({
     /* the photograph in WebGL */
     let ctx: WebGLRenderingContext | null = null;
     const U: Record<string, WebGLUniformLocation | null> = {};
-    const load = (src: string) => new Promise<HTMLImageElement>((res, rej) => { const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => res(im); im.onerror = rej; im.src = src; });
+    const load = (src: string) => new Promise<HTMLImageElement>((res, rej) => { const im = new Image(); im.crossOrigin = "anonymous"; im.src = src; im.decode().then(() => res(im), rej); });
     Promise.all([load(portrait), load(depth)]).then(([f, d]) => {
       if (dead) return;
       full = { w: Math.round(f.naturalWidth * Math.min(1, 1100 / f.naturalWidth)), h: f.naturalHeight / f.naturalWidth };
@@ -195,7 +195,8 @@ export default function Verso({
       for (const n of ["ang", "pit", "key", "lx"]) U[n] = g.getUniformLocation(pr, n);
       ctx = g;
       fit();
-      setGl(true);
+      /* the page opens once the first frames are on screen: the shader's first run is not part of the opening */
+      requestAnimationFrame(() => requestAnimationFrame(() => { if (!dead) setGl(true); }));
       kick();
     }).catch(() => setFlat(true));
 
@@ -293,9 +294,9 @@ export default function Verso({
     <div ref={root} className={`vrs-root${flow ? " vrs-flow" : ""}`} style={{ "--vrs-red": accent } as CSSProperties}>
       <style>{css}</style>
       <div className="vrs-load" data-done={ripe && (gl || flat) ? "" : undefined} aria-hidden>
-        <i />
         <div>{[0, 1].map((n) => <svg key={n} viewBox={`0 0 ${LOGO.w} ${LOGO.h}`}><path d={LOGO.d.join("")} /></svg>)}</div>
       </div>
+      <i className="vrs-veil" aria-hidden />
       <div ref={scroller} className="vrs-scroll" data-design-scroll>
         {/* ---------------------------------------------------------------- hero */}
         <section className="vrs-hero" aria-label={brand}>
@@ -307,8 +308,8 @@ export default function Verso({
           <div className="vrs-rules" aria-hidden><i /><i /><i /><i /><i /></div>
           <div className="vrs-fig">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={portrait} alt="A man in green light, facing the camera" className="vrs-still" data-on={flat ? "" : undefined} />
-            <noscript><style>{".vrs-still{opacity:1}.vrs-load{display:none}"}</style></noscript>
+            <img src={portrait} crossOrigin="anonymous" alt="A man in green light, facing the camera" className="vrs-still" data-on={flat ? "" : undefined} />
+            <noscript><style>{".vrs-still{opacity:1}.vrs-load,.vrs-veil,.vrs-plug{display:none}.vrs-scroll{clip-path:none!important}"}</style></noscript>
             <canvas ref={cv} className="vrs-cv" data-on={gl ? "" : undefined} aria-hidden />
           </div>
           <div className="vrs-glare" aria-hidden />
@@ -340,6 +341,7 @@ export default function Verso({
           </nav>
         </section>
       </div>
+      <i className="vrs-plug" aria-hidden />
     </div>
   );
 }
@@ -384,14 +386,19 @@ const css = `
 .vrs-still,.vrs-cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 .vrs-still{-webkit-mask-image:linear-gradient(90deg,transparent 1%,#000 17%,#000 83%,transparent 99%);mask-image:linear-gradient(90deg,transparent 1%,#000 17%,#000 83%,transparent 99%)}
 .vrs-grain{position:absolute;inset:0;pointer-events:none;mix-blend-mode:soft-light;opacity:.6;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+/* the loader: the name over a dark veil. The page lies on the veil, clipped to a dot in the middle, and opens from there.
+   The dot is left so that the page is drawn once while the loader runs, not at the moment it opens; a plug hides it */
 .vrs-load{position:fixed;inset:0;z-index:60;display:grid;place-items:center;overflow:hidden;transition:visibility 0s 1.1s}
-.vrs-load>*{grid-area:1/1}
-.vrs-load i{width:0;height:0;border-radius:90px;box-shadow:0 0 0 200vmax #0a3521;transition:width .95s cubic-bezier(.7,0,.2,1),height .95s cubic-bezier(.7,0,.2,1),border-radius .95s cubic-bezier(.7,0,.2,1)}
+.vrs-veil{position:fixed;inset:0;background:#0a3521;transition:visibility 0s 1.1s}
+.vrs-root>.vrs-scroll{clip-path:inset(calc(50% - 1px) round 90px);transition:clip-path .95s cubic-bezier(.7,0,.2,1)}
+.vrs-load[data-done]~.vrs-scroll{clip-path:inset(0 round 0px)}
+.vrs-load[data-done]+.vrs-veil{visibility:hidden}
+.vrs-plug{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:#0a3521}
+.vrs-load[data-done]~.vrs-plug{display:none}
 .vrs-load div{position:relative;width:min(46vw,420px);transition:opacity .35s ease .6s}
 .vrs-load svg{display:block;fill:rgba(244,255,230,.2)}
 .vrs-load svg+svg{position:absolute;inset:0;fill:#f4ffe6;clip-path:inset(100% 0 0 0);animation:vrs-fill 1.05s cubic-bezier(.6,0,.3,1) .1s forwards}
 .vrs-load[data-done]{visibility:hidden;pointer-events:none}
-.vrs-load[data-done] i{width:100vw;height:100vh;border-radius:0}
 .vrs-load[data-done] div{opacity:0}
 @keyframes vrs-fill{to{clip-path:inset(0)}}
 .vrs-still,.vrs-cv{opacity:0;transition:opacity .35s ease}
