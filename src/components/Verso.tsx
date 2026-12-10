@@ -49,7 +49,7 @@ type Props = {
 const DIR = "/design/websites/verso/";
 const VERT = "attribute vec2 p;varying vec2 uv;void main(){uv=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}";
 /* F = the photograph (premultiplied). D.r = nearness around 0.5 (the axis of the turn), D.g = 1 on the head, 0 on the
-   shoulders. The head tilts a little about the base of the neck, every pixel is pulled sideways by its depth times the
+   shoulders. Outside the cut-out there is nothing to work out. The frame fades out at both sides. The head tilts a little about the base of the neck, every pixel is pulled sideways by its depth times the
    angle (two passes, so the pull uses the depth of where it lands), and the slopes are lit by a light that travels. */
 const FRAG = `precision mediump float;
 varying vec2 uv;uniform sampler2D F,D;uniform float ang,pit,key,lx;
@@ -67,6 +67,7 @@ void main(){
   float dm=mix(d0,d1,.6);
   q=p+vec2(dm*ang*.076,dm*pit*.03);
   vec4 c=texture2D(F,q);
+  if(c.a==0.){gl_FragColor=vec4(0.);return;}
   float e=.012;
   float dl=texture2D(D,q-vec2(e,0.)).r,dr=texture2D(D,q+vec2(e,0.)).r;
   float du=texture2D(D,q-vec2(0.,e)).r,dd=texture2D(D,q+vec2(0.,e)).r;
@@ -78,7 +79,7 @@ void main(){
   float rim=c.a*(1.-texture2D(F,q+vec2(sign(lx)*.004,-.001)).a);
   vec3 warm=vec3(.74,1.,.46);
   vec3 rgb=c.rgb*lit*(.84+.16*key)+c.rgb*warm*(hi*.8+band*.2)+c.a*warm*rim*key*.22;
-  gl_FragColor=vec4(rgb,c.a);
+  gl_FragColor=vec4(rgb,c.a)*clamp((uv.x-.01)/.16,0.,1.)*clamp((.99-uv.x)/.16,0.,1.);
 }`;
 
 /* the name as outlines of Inter Tight 800, one path per letter: it draws before the font has loaded */
@@ -158,6 +159,10 @@ export default function Verso({
     const el = root.current, sc = scroller.current, canvas = cv.current;
     if (!el || !sc || !canvas) return;
     const hero = el.querySelector<HTMLElement>(".vrs-hero")!;
+    const [leak, streak, glare] = [".vrs-leak", ".vrs-streak", ".vrs-glare"].map((q) => hero.querySelector<HTMLElement>(q)!);
+    /* a value is written only when it has changed, and only on the layers that use it */
+    const last: Record<string, string> = {};
+    const put = (name: string, v: string, ...on: HTMLElement[]) => { if (last[name] !== v) { last[name] = v; for (const n of on) n.style.setProperty(name, v); } };
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     let dead = false;
 
@@ -167,8 +172,7 @@ export default function Verso({
     const load = (src: string) => new Promise<HTMLImageElement>((res, rej) => { const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => res(im); im.onerror = rej; im.src = src; });
     Promise.all([load(portrait), load(depth)]).then(([f, d]) => {
       if (dead) return;
-      const k = Math.min(1, 1100 / f.naturalWidth);
-      canvas.width = Math.round(f.naturalWidth * k); canvas.height = Math.round(f.naturalHeight * k);
+      full = { w: Math.round(f.naturalWidth * Math.min(1, 1100 / f.naturalWidth)), h: f.naturalHeight / f.naturalWidth };
       const g = canvas.getContext("webgl", { premultipliedAlpha: true, alpha: true, antialias: false });
       if (!g) return setFlat(true);
       const sh = (type: number, src: string) => { const s = g.createShader(type)!; g.shaderSource(s, src); g.compileShader(s); return s; };
@@ -189,12 +193,25 @@ export default function Verso({
       });
       g.uniform1i(g.getUniformLocation(pr, "F"), 0); g.uniform1i(g.getUniformLocation(pr, "D"), 1);
       for (const n of ["ang", "pit", "key", "lx"]) U[n] = g.getUniformLocation(pr, n);
-      g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA);
       ctx = g;
-      draw();
+      fit();
       setGl(true);
       kick();
     }).catch(() => setFlat(true));
+
+    /* the canvas holds as many pixels as the screen shows of it, and never more than the photograph has */
+    let full = { w: 0, h: 0 }, shown = 0;
+    const fit = () => {
+      if (!ctx) return;
+      const w = Math.max(1, Math.min(full.w, shown || full.w));
+      if (canvas.width !== w) { canvas.width = w; canvas.height = Math.round(w * full.h); ctx.viewport(0, 0, canvas.width, canvas.height); }
+      draw();
+    };
+    const ro = new ResizeObserver(([e]) => {
+      const w = Math.round(Math.max(e.devicePixelContentBoxSize?.[0].inlineSize ?? 0, e.contentBoxSize[0].inlineSize * devicePixelRatio));
+      if (w !== shown) { shown = w; fit(); }
+    });
+    try { ro.observe(canvas, { box: "device-pixel-content-box" }); } catch { ro.observe(canvas); }
 
     /* where the page is */
     const top = () => (live.current.flow ? Math.max(0, -el.getBoundingClientRect().top) : sc.scrollTop);
@@ -208,15 +225,15 @@ export default function Verso({
       key = still ? 1 : 0.16 + 0.84 * smooth(-0.4, 0.95, a);
       lxv = -0.85 + 1.4 * smooth(-1, 1, a);
       if (ctx) {
-        ctx.viewport(0, 0, canvas.width, canvas.height);
         ctx.uniform1f(U.ang, a * (live.current.turn / 9)); ctx.uniform1f(U.pit, still ? 0 : pit); ctx.uniform1f(U.key, key); ctx.uniform1f(U.lx, lxv);
-        ctx.clearColor(0, 0, 0, 0); ctx.clear(ctx.COLOR_BUFFER_BIT); ctx.drawArrays(ctx.TRIANGLE_STRIP, 0, 4);
+        ctx.drawArrays(ctx.TRIANGLE_STRIP, 0, 4);
       }
-      hero.style.setProperty("--key", key.toFixed(3));
+      put("--key", key.toFixed(3), leak, glare);
       /* the streak on the name runs once, as she comes round */
       round += ((a > was + 0.0004 ? 1 : a < was - 0.0004 ? 0 : round) - round) * 0.12; was = a;
-      hero.style.setProperty("--sw", smooth(-0.75, 1.02, a).toFixed(3));
-      hero.style.setProperty("--so", still ? "0" : round.toFixed(3));
+      const so = still ? "0" : round.toFixed(3);
+      if (+so) put("--sw", smooth(-0.75, 1.02, a).toFixed(3), streak); // the streak is not moved while it cannot be seen
+      put("--so", so, streak);
     };
 
     let raf = 0, prev = 0, seen = true;
@@ -233,7 +250,7 @@ export default function Verso({
         ang += (target - ang) * Math.min(1, s * 5.5);
         pit += ((Math.sin(T * 0.8) * 0.35 + ptr.y * steer * 0.9) - pit) * Math.min(1, s * 4);
         draw();
-        hero.style.setProperty("--sc", Math.min(1, y / h).toFixed(3));
+        put("--sc", Math.min(1, y / h).toFixed(3), hero);
       }
     };
     const loop = (now: number) => {
@@ -262,7 +279,7 @@ export default function Verso({
     return () => {
       dead = true;
       cancelAnimationFrame(raf);
-      io.disconnect();
+      io.disconnect(); ro.disconnect();
       document.removeEventListener("visibilitychange", kick);
       reduced.removeEventListener?.("change", kick);
       hero.removeEventListener("pointermove", move); hero.removeEventListener("pointerleave", leave);
@@ -286,6 +303,7 @@ export default function Verso({
           <div className="vrs-leak" aria-hidden />
           <div className="vrs-grain" aria-hidden />
           <div className="vrs-word" aria-hidden>{word}</div>
+          <div className="vrs-streak" aria-hidden><i><b>{word}</b></i></div>
           <div className="vrs-rules" aria-hidden><i /><i /><i /><i /><i /></div>
           <div className="vrs-fig">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -344,20 +362,27 @@ const css = `
 
 /* ---------- hero ---------- */
 .vrs-hero{position:relative;overflow:hidden;background:var(--vrs-red);--key:1;--sw:1;--so:0;--sc:0}
-.vrs-bg{position:absolute;inset:0;background:
+.vrs-bg{position:absolute;inset:0;isolation:isolate;background:
   linear-gradient(90deg,rgba(0,50,23,.34) 0%,transparent 16%,transparent 78%,rgba(0,61,29,.3) 90%,rgba(0,33,16,.18) 100%),
   radial-gradient(120% 95% at 50% 34%,color-mix(in srgb,var(--vrs-red) 78%,#b2ff6b) 0%,var(--vrs-red) 46%,color-mix(in srgb,var(--vrs-red) 72%,#00260f) 100%)}
 .vrs-bg::after{content:"";position:absolute;inset:0;opacity:.5;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
-.vrs-leak{position:absolute;inset:-10% -10% -10% -10%;opacity:calc(.25 + var(--key)*.75);transform:translate3d(calc((var(--key) - .6)*40u),0,0);
+.vrs-leak{position:absolute;inset:-10% -10% -10% -10%;opacity:calc(.25 + var(--key)*.75);transform:translate3d(calc((var(--key) - .6)*40u),0,0)}
+/* the blur sits on a layer inside the one that moves: it is worked out once, not on every frame */
+.vrs-leak::before{content:"";position:absolute;inset:0;
   background:linear-gradient(118deg,transparent 0 8%,rgba(196,255,128,.2) 14%,transparent 21%,transparent 25%,rgba(170,255,96,.13) 30%,transparent 37%),linear-gradient(64deg,transparent 0 70%,rgba(150,255,80,.14) 78%,transparent 86%);filter:blur(14u)}
-.vrs-word{position:absolute;left:0;right:0;top:22u;text-align:center;font-weight:800;font-size:319u;line-height:.8;letter-spacing:-.035em;text-indent:-.035em;white-space:nowrap;color:transparent;
-  background:linear-gradient(100deg,rgba(226,255,180,0) 0 34%,rgba(232,255,196,calc(var(--so)*.85)) 50%,rgba(226,255,180,0) 66% 100%) no-repeat,linear-gradient(rgba(160,255,96,.42),rgba(160,255,96,.42));background-size:60% 100%,100% 100%;background-position:calc(-80% + var(--sw)*260%) 0,0 0;
-  -webkit-background-clip:text;background-clip:text;transform:translate3d(0,calc(var(--sc)*-70u),0);user-select:none}
+.vrs-word,.vrs-streak{position:absolute;left:0;right:0;top:22u;height:.8em;text-align:center;font-weight:800;font-size:319u;line-height:.8;letter-spacing:-.035em;text-indent:-.035em;white-space:nowrap;transform:translate3d(0,calc(var(--sc)*-70u),0);user-select:none;pointer-events:none}
+.vrs-word{color:transparent;background:rgba(160,255,96,.42);-webkit-background-clip:text;background-clip:text}
+/* the streak: the name again in light, seen through a soft-edged window. The window slides one way and the name the
+   other, so the letters stay put and nothing is painted again */
+.vrs-streak i{position:absolute;inset:0 auto 0 0;width:60%;font-style:normal;opacity:var(--so);transform:translate3d(calc(var(--sw)*173.333% - 53.333%),0,0);will-change:transform,opacity;
+  -webkit-mask-image:linear-gradient(100deg,transparent 0 34%,#000 50%,transparent 66% 100%);mask-image:linear-gradient(100deg,transparent 0 34%,#000 50%,transparent 66% 100%)}
+.vrs-streak b{position:absolute;left:0;top:0;width:166.667%;font:inherit;letter-spacing:inherit;color:rgba(232,255,196,.85);transform:translate3d(calc(32% - var(--sw)*104%),0,0);will-change:transform}
 .vrs-rules{position:absolute;inset:0;pointer-events:none}
 .vrs-rules i{position:absolute;top:0;bottom:0;width:1px;background:rgba(255,255,255,.1)}
 .vrs-rules i:nth-child(1){left:140u}.vrs-rules i:nth-child(2){left:430u}.vrs-rules i:nth-child(3){left:720u}.vrs-rules i:nth-child(4){left:1010u}.vrs-rules i:nth-child(5){left:1300u}
-.vrs-fig{position:absolute;left:51%;bottom:0;height:93%;aspect-ratio:1024/1336;transform:translate3d(-50%,calc(var(--sc)*9%),0);-webkit-mask-image:linear-gradient(90deg,transparent 1%,#000 17%,#000 83%,transparent 99%);mask-image:linear-gradient(90deg,transparent 1%,#000 17%,#000 83%,transparent 99%)}
+.vrs-fig{position:absolute;left:51%;bottom:0;height:93%;aspect-ratio:1024/1336;transform:translate3d(-50%,calc(var(--sc)*9%),0)}
 .vrs-still,.vrs-cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.vrs-still{-webkit-mask-image:linear-gradient(90deg,transparent 1%,#000 17%,#000 83%,transparent 99%);mask-image:linear-gradient(90deg,transparent 1%,#000 17%,#000 83%,transparent 99%)}
 .vrs-grain{position:absolute;inset:0;pointer-events:none;mix-blend-mode:soft-light;opacity:.6;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 .vrs-load{position:fixed;inset:0;z-index:60;display:grid;place-items:center;overflow:hidden;transition:visibility 0s 1.1s}
 .vrs-load>*{grid-area:1/1}
@@ -371,7 +396,7 @@ const css = `
 @keyframes vrs-fill{to{clip-path:inset(0)}}
 .vrs-still,.vrs-cv{opacity:0;transition:opacity .35s ease}
 .vrs-still[data-on],.vrs-cv[data-on]{opacity:1}
-.vrs-glare{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;opacity:calc(.12 + var(--key)*.88);
+.vrs-glare{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;will-change:opacity;opacity:calc(.12 + var(--key)*.88);
   background:radial-gradient(46% 62% at -4% 16%,rgba(232,255,196,.9) 0%,rgba(170,255,90,.42) 30%,rgba(120,255,40,0) 70%),radial-gradient(30% 36% at 33% 30%,rgba(190,255,130,.22),rgba(160,255,90,0) 70%)}
 .vrs-shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,22,10,0) 62%,rgba(0,33,16,.34) 100%),rgba(0,11,5,calc(var(--sc)*.4))}
 .vrs-spark{position:absolute;width:10u;height:10u;fill:#b3ff7a;margin:-5u 0 0 -5u;animation:vrs-twinkle 3.6s ease-in-out infinite}
@@ -400,19 +425,22 @@ const css = `
 /* the call to work together: a pill of frosted, warm glass with a slow breathing glow */
 .vrs-cta{position:absolute;left:50%;bottom:40u;z-index:2;transform:translateX(-50%);display:flex;align-items:center;gap:16u;height:58u;padding:0 10u 0 30u;border-radius:99u;white-space:nowrap;
   font-weight:800;font-size:15u;letter-spacing:.01em;text-transform:uppercase;color:#f4ffe6;background:rgba(232,255,206,.14);border:1px solid rgba(232,255,206,.3);
-  -webkit-backdrop-filter:blur(16u) saturate(1.3);backdrop-filter:blur(16u) saturate(1.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 12u 44u rgba(150,255,80,.22);
-  transition:background-color .45s ease,border-color .45s ease,transform .45s cubic-bezier(.2,.8,.2,1);animation:vrs-breathe 4.8s ease-in-out infinite}
+  -webkit-backdrop-filter:blur(16u) saturate(1.3);backdrop-filter:blur(16u) saturate(1.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.22);
+  transition:background-color .45s ease,border-color .45s ease,transform .45s cubic-bezier(.2,.8,.2,1)}
+/* the glow breathes between two shadows drawn once, one fading into the other */
+.vrs-cta::before,.vrs-cta::after{content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;box-shadow:0 12u 44u rgba(150,255,80,.16);animation:vrs-breathe 4.8s ease-in-out infinite}
+.vrs-cta::after{box-shadow:0 12u 60u rgba(170,255,100,.38);animation-delay:-2.4s}
 .vrs-cta:hover{background:rgba(232,255,206,.24);border-color:rgba(232,255,206,.5);transform:translateX(-50%) translateY(-2u)}
 .vrs-cta span{display:grid;place-items:center;width:38u;height:38u;border-radius:50%;background:#f4ffe6;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
 .vrs-cta svg{width:13u;height:13u;stroke:#0a4a28;stroke-width:1.6;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .vrs-cta:hover span{transform:rotate(45deg)}
-@keyframes vrs-breathe{0%,100%{box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 12u 44u rgba(150,255,80,.16)}50%{box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 12u 60u rgba(170,255,100,.38)}}
+@keyframes vrs-breathe{0%,100%{opacity:1}50%{opacity:0}}
 
 /* ---------- the phone: the portrait larger under the name ---------- */
 @container (max-width:700px){
   .vrs-scroll{--u:.2564cqi}
   .vrs-rules i:nth-child(1){left:20u}.vrs-rules i:nth-child(2){left:136.6u}.vrs-rules i:nth-child(3){left:195u}.vrs-rules i:nth-child(4){left:253.3u}.vrs-rules i:nth-child(5){left:370u}
-  .vrs-word{font-size:98u;top:94u}
+  .vrs-word,.vrs-streak{font-size:98u;top:94u}
   .vrs-fig{left:55%;height:81%}
   .vrs-shade{background:linear-gradient(180deg,rgba(0,33,16,0) 50%,rgba(0,38,18,.72) 84%,rgba(0,38,18,.82) 100%),rgba(0,11,5,calc(var(--sc)*.4))}
   .vrs-mute{top:14u;right:14u}
@@ -425,7 +453,9 @@ const css = `
 }
 @media (prefers-reduced-motion:reduce){
   .vrs-load svg+svg{clip-path:none;animation:none}
-  .vrs-spark,.vrs-cta{animation:none!important}
+  .vrs-spark,.vrs-cta::before{animation:none!important}
+  .vrs-cta::before{box-shadow:0 12u 44u rgba(150,255,80,.22)}
+  .vrs-cta::after{display:none}
   .vrs-root *{transition-duration:.01ms!important}
 }
 `.replace(/(-?\d*\.?\d+)u\b/g, "calc($1*var(--u))");
